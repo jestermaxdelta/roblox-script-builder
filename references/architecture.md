@@ -25,7 +25,7 @@ How the parts in `assets/template/parts/` fit together, how to add a section, wh
 | 21 to 79 | one file per system of the game | yours |
 | `80_brain` | planner: next purchase, next reset, where to stand | keep, feed it with `Ctx.offer` and `Ctx.spot` |
 | `90_report`, `93_server` | status and report files, Discord, rejoin | keep, fill `Ctx.REPORT` |
-| `91_player`, `92_visuals` | extras for the own character and screen | keep |
+| `91_player`, `92_visuals`, `93_looks` | extras for the own character and screen | keep |
 | `95_hub`, `96_*`, `97_ui` | panel library, pages, profiles, window | keep |
 | `99_main` | job loop, pause, anti AFK, start | keep |
 

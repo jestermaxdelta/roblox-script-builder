@@ -101,7 +101,7 @@ Logic.TABS = {
 		"Tools",
 		{ "Teleports", "Teleports", "Go anywhere with one click" },
 		{ "Player", "Player", "Speed, jump, flying and more" },
-		{ "Visuals", "Visuals", "More FPS and less on the screen" },
+		{ "Visuals", "Visuals", "How the game looks on your screen" },
 		{ "Server", "Server", "Rejoin, change server, notifications" },
 	},
 	{

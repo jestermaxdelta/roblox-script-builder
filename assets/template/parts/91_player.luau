@@ -237,6 +237,11 @@ do
 		local ok, text = trip(title, go)
 		return say(text, ok and "good" or "warn")
 	end
+	function api.visitPoint(title, feet): any -- for other sections: any point of the map, for example next to a player
+		return visit(title, function()
+			return hop(feet)
+		end)
+	end
 
 	local T = "Teleports"
 	Ctx.option({ tab = T, section = "Right now", kind = "info", title = "Farm", order = 1, fn = function()

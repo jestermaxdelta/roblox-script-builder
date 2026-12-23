@@ -48,7 +48,7 @@ The template already runs. It brings the engine, the panel, the reports, the ant
 | **Panel** | 13 tabs with search, profiles and 7 themes, on a PC and on a phone |
 | **Reports** | A status file, a run report and a milestone history. Discord messages go to an address you type in |
 | **Staying on** | Anti-AFK, rejoin, and autostart after a server change. STOP stops everything and stays stopped |
-| **Extras** | Fly, teleports, walking speed, free camera, low graphics, black screen, FPS limit. All off by default |
+| **Extras** | Players through walls with stats, skeleton and radar, fly, teleports, free camera, picture colours, crosshair, low graphics, black screen. All off by default |
 
 <p align="center"><img src=".github/devices.png" alt="The Progress tab on a PC and the menu on a phone" width="100%"></p>
 

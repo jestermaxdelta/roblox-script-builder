@@ -167,7 +167,7 @@ do
 		if o.kind == "toggle" then check("off by default " .. o.title, w.Ctx.CFG[o.key] == false) end
 		if o.needs then check("needs a real switch " .. o.title, option(w, o.needs) ~= nil) end
 	end
-	check("all options there", n == 18, n)
+	check("all options there", n == 19, n)
 	check("ping in the info line", string.find(option(w, "Right now").fn(), "50 ms", 1, true) ~= nil, option(w, "Right now").fn())
 	check("no pop-up switch without a list", option(w, "VisNoPopups") == nil)
 	check("nothing sent", #w.log == 0)

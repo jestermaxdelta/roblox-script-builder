@@ -99,8 +99,14 @@ do
 		return good
 	end
 	local ready = false -- saved switches wait until the game has loaded
+	local wants: any = {} -- key -> is it on? For what is more than one plain switch
+	local normal: any = {} -- setting -> its value in the normal view, for the settings that are no switches
 	local function apply(key)
-		if ready and CFG[key] == true then
+		local on = CFG[key] == true
+		if wants[key] then
+			on = wants[key]()
+		end
+		if ready and on then
 			start(key)
 		else
 			stop(key)
@@ -120,6 +126,7 @@ do
 	-- back. So "Hide effects" and "Hide other players" can go off in any order. watched = the game writes it too while we hold it: what it
 	-- wants is remembered. Without that the value only comes back if nobody has changed it since
 	local held: any = setmetatable({}, { __mode = "k" })
+	local OWN = "PanelView" -- the name of everything made here and in 93_looks
 	local NIL = {}
 	local function write(r, inst, prop, value)
 		r.busy = true -- the change event comes at once or at the end of the frame, depending on the game
@@ -252,7 +259,7 @@ do
 		local m = memo(undo)
 		local r: any = { back = m.back }
 		function r.take(inst)
-			if not (skip and skip(inst)) then
+			if inst.Name ~= OWN and not (skip and skip(inst)) then
 				m.take(inst, prop, value)
 			end
 		end
@@ -298,7 +305,6 @@ do
 	-- own windows --------------------------------------------------------------------------------
 	local FONT, BOLD = Enum.Font.BuilderSansMedium, Enum.Font.BuilderSansBold
 	local TEXT, SOFT, BACK = Color3.fromRGB(236, 238, 243), Color3.fromRGB(168, 174, 186), Color3.fromRGB(12, 13, 17)
-	local OWN = "PanelView"
 	local function new(class, props, parent): any
 		local o: any = Instance.new(class)
 		for k, v in props do
@@ -709,11 +715,24 @@ do
 	features.VisStats = function(undo, alive)
 		local s = screen(undo, 50)
 		local at = CORNERS[CFG.VisStatsCorner] or CORNERS["Bottom left"]
-		local plate = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = BACK, BackgroundTransparency = 0.2, AnchorPoint = Vector2.new(at[1], at[2]), Position = UDim2.new(at[1], at[3], at[2], at[4]), Size = UDim2.fromOffset(144, 30) }, s)
+		local plate = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = BACK, BackgroundTransparency = 0.2, AnchorPoint = Vector2.new(at[1], at[2]), Position = UDim2.new(at[1], at[3], at[2], at[4]), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(144, 30) }, s)
 		new("UICorner", { CornerRadius = UDim.new(0, 8) }, plate)
-		local t = label(plate, { Size = UDim2.fromScale(1, 1) })
+		new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, plate)
+		local t = label(plate, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(1, 1) })
 		loop(alive, 1, "ping and FPS", function()
-			put(t, "Text", Logic.visMeter(fpsNow(), pingNow()))
+			local line = { Logic.visMeter(fpsNow(), pingNow()) }
+			if Ctx.allowed("VisStatsMore", "Players") then
+				table.insert(line, #Players:GetPlayers() .. " players")
+			end
+			local _, root = Ctx.character()
+			if root and Ctx.allowed("VisStatsMore", "Position") then
+				local at = root.Position
+				table.insert(line, ("%d, %d, %d"):format(math.floor(at.X + 0.5), math.floor(at.Y + 0.5), math.floor(at.Z + 0.5)))
+			end
+			if Ctx.allowed("VisStatsMore", "Clock") then
+				table.insert(line, tostring(os.date("%H:%M")))
+			end
+			put(t, "Text", table.concat(line, "   "))
 		end)
 	end
 
@@ -854,6 +873,12 @@ do
 			apply(key)
 		end })
 	end
+	local function again(key) -- a detail changed: build it new
+		return function()
+			stop(key)
+			apply(key)
+		end
+	end
 	option("Quick setup", { kind = "info", title = "Right now", fn = function()
 		return Logic.visMeter(fpsNow(), pingNow())
 	end })
@@ -864,6 +889,10 @@ do
 		return ("Done. The screen turns black after %d min without you"):format(CFG.VisBlackAfter)
 	end })
 	option("Quick setup", { kind = "button", title = "Restore normal view", hint = "Switches everything on this tab off", fn = function()
+		stop("watch")
+		for key, v in normal do
+			Ctx.set(key, v)
+		end
 		for key in features do
 			if CFG[key] == true then
 				Ctx.set(key, false)
@@ -900,14 +929,16 @@ do
 
 	toggle("Extra view", "VisBright", "Full bright", "Always day, no fog and no shadows")
 	toggle("Extra view", "VisStats", "Show ping and FPS")
-	option("Extra view", { kind = "choice", key = "VisStatsCorner", default = "Bottom left", title = "Corner", values = { "Bottom left", "Bottom right", "Top left", "Top right" }, needs = "VisStats", changed = function()
-		stop("VisStats") -- built new in the other corner
-		apply("VisStats")
-	end })
+	option("Extra view", { kind = "choice", key = "VisStatsCorner", default = "Bottom left", title = "Corner", values = { "Bottom left", "Bottom right", "Top left", "Top right" }, needs = "VisStats", changed = again("VisStats") })
+	option("Extra view", { kind = "multi", key = "VisStatsMore", default = { Players = true, Position = true, Clock = true }, title = "Also show", values = { "Players", "Position", "Clock" }, needs = "VisStats", changed = again("VisStats") })
 
 	option("Free camera", { tab = "Player", kind = "choice", key = "CamMode", default = "Normal", title = "Camera", hint = "Look around while the farm goes on", values = { "Normal", "Free" }, changed = camera })
 	option("Free camera", { tab = "Player", kind = "slider", key = "CamSpeed", default = 60, min = 10, max = 300, step = 10, title = "Free camera speed", hint = "WASD, E up, Q down, Shift faster, right mouse to look" })
 	CFG.CamMode = "Normal" -- never after a new start: the player would come back to a camera that does not follow
+
+	-- for 93_looks and for the parts of a game
+	;(Ctx :: any).Vis = { features = features, wants = wants, normal = normal, start = start, stop = stop, apply = apply, again = again, loop = loop, hold = hold, rule = rule, screen = screen,
+		new = new, label = label, put = put, option = option, toggle = toggle, say = say, black = black, own = OWN, bold = BOLD }
 
 	-- Farm.stop() disconnects everything in Ctx.conns, so this puts the game back as it was
 	table.insert(Ctx.conns, { Disconnect = function()

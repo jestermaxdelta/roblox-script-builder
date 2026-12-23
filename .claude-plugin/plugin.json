@@ -1,7 +1,7 @@
 {
   "name": "roblox-script-builder",
   "description": "Builds complete autofarm scripts (Luau) for a Roblox game from a client dump: engine, script-hub panel, status and report files, tests, a simulator and a live watch.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": { "name": "jestermaxdelta" },
   "homepage": "https://github.com/jestermaxdelta/roblox-script-builder",
   "repository": "https://github.com/jestermaxdelta/roblox-script-builder",

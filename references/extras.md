@@ -1,7 +1,7 @@
 # Extras: what the player gets besides the farm
 
 Read this before you add anything to the tabs Teleports, Player or Visuals, or when the user asks for "cool exploits". That word means these extras: flying, teleports, more FPS, odds, alerts. They change only the user's own screen, character and client.
-The general ones are ready in `parts/91_player.luau` and `parts/92_visuals.luau`. Build the game-specific ones last, after the farm runs: they add comfort, not income.
+The general ones are ready in `parts/91_player.luau`, `parts/92_visuals.luau` and `parts/93_looks.luau`. Build the game-specific ones last, after the farm runs: they add comfort, not income.
 
 ## Contents
 1. [What works in any game](#1-what-works-in-any-game)
@@ -24,6 +24,11 @@ All of it is off by default, comes back exactly when it is switched off or unloa
 | Walk through walls, freeze | `CanCollide = false` on `RunService.Stepped`; `root.Anchored` |
 | Zoom, field of view, free camera | `CameraMaxZoomDistance`, `FieldOfView`, own camera in `BindToRenderStep` |
 | Low graphics, hide effects, full bright | materials, textures, lamps, shadows, post effects, water; particles, trails, beams; Lighting values |
+| Players through walls | `93_looks`: name, the numbers of `leaderstats`, distance, health, `Highlight` outline, skeleton, box, line, an arrow for who is off the screen, friends in green |
+| Radar, watch a player, go to a player | dots from above, up = where the camera looks; `CameraSubject`; `Ctx.visitPoint(title, feet)` with a break for the farm |
+| Picture | `ColorCorrectionEffect`, `BloomEffect`, `DepthOfFieldEffect` at the camera, so the effects of the game stay as they are |
+| No fog, no shadows, see-through map | `FogEnd`, `Atmosphere.Density`, `GlobalShadows`; `LocalTransparencyModifier` on every part that belongs to no character |
+| Own outline, trail, light, crosshair, hide chat and player list | made again after a respawn; a `Trail` with `MaxLength`, or each teleport draws a line across the map |
 | Hide other players | `LocalTransparencyModifier = 1`, name tags and effects off; the characters stay in the Workspace |
 | Black screen while AFK, FPS limit | `Set3dRenderingEnabled(false)` below a cover with goal, phase and run time; `setfpscap` if the executor has it |
 | Hide game windows, hide pop-ups, mute | `ScreenGui.Enabled`, a stand-in for the drawing function, one silent `SoundGroup` |
@@ -45,10 +50,11 @@ Ctx.place({ title = "Boss", at = bossPosition })                     -- a place 
 ```
 - `Ctx.inRun()` (true in a dungeon or round) blocks trips and the character reset, because a click would throw the run away.
 - `Ctx.goal()` gives the text on the black screen; without it the main currency stands there.
+- **More switches on the tab Visuals:** `Ctx.Vis` of `92_visuals` hands out its tools. `Vis.features.MyKey = function(undo, alive) ... end` plus `Vis.toggle("World", "MyKey", "Title", "Hint")` is a complete switch: every change registers its way back with `undo`. `Vis.hold` for a property the game writes too, `Vis.rule` for the same change on thousands of parts, `Vis.screen` for an own window, `Vis.wants.key` when it hangs on more than one switch. Name what you make `Vis.own`, then "Hide effects" and "Low graphics" leave it alone. `Vis.noCore = true` leaves out the switches for chat and player list, `Vis.radarCorner` moves the radar.
 - `Ctx.goPlace("Zones/Ice zone")`, `Ctx.stayLeft()` and `Ctx.stayEnd(true or false)` serve a hand-made page.
 
 ## 3. Traps
-Nearly all have a test in `test_player.luau` or `test_visuals.luau`. Keep the tests when you change the parts.
+Nearly all have a test in `test_player.luau`, `test_visuals.luau` or `test_looks.luau`. Keep the tests when you change the parts.
 
 **Movement**
 - **The farm always wins.** Fly, walls and freeze act only while the farm stands still, checked on every physics step. Why: an anchored or floating character fails every trip, and three failed teleports make the farm walk for 5 minutes.
@@ -71,6 +77,8 @@ Nearly all have a test in `test_player.luau` or `test_visuals.luau`. Keep the te
 - **The black screen must not wake from the anti AFK.** Ignore F15 and a click at 0, 0. A moved mouse does not wake it either, a click or a key does.
 - **The FPS limit may outlive the script.** It is set in the executor, and after a server change the new copy would take our 15 for the player's own value. `FpsKept` in the settings file remembers the old one. (Whether the limit really survives was never checked.)
 - **The right to create windows can be lost** after calling a function of the game ("lacking capability Plugin", seen live). Call `setthreadidentity(8)` before creating instances; details in `executor.md`.
+- **A part that loads later misses the start.** `92_visuals` switches on what was saved as soon as the character is there. In a running game that is before the next part has registered anything, so a later part applies its own keys at its end.
+- **Look for the name before you add to `Ctx`.** A helper called `Ctx.goTo` replaced the walk of the farm without a message; only the tests of other parts showed it.
 - **The free camera never survives a restart.** Somebody who comes back to a camera that does not follow thinks the game is broken.
 
 ## 4. Finding ideas in a dump
