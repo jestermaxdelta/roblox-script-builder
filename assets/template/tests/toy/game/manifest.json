@@ -1,0 +1,4 @@
+[
+{"path": ["Shared"], "class": "Folder", "file": null},
+{"path": ["Shared", "Config"], "class": "ModuleScript", "file": "Config.lua"}
+]

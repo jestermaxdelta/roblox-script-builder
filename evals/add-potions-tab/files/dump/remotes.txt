@@ -1,0 +1,7 @@
+RemoteEvent	-	ReplicatedStorage.Remotes.Click
+RemoteFunction	-	ReplicatedStorage.Remotes.BuyUpgrade
+RemoteFunction	-	ReplicatedStorage.Remotes.Rebirth
+RemoteEvent	-	ReplicatedStorage.Remotes.ClaimDaily
+RemoteEvent	-	ReplicatedStorage.Remotes.BuyGems
+RemoteFunction	-	ReplicatedStorage.Remotes.UsePotion
+RemoteEvent	-	ReplicatedStorage.Remotes.BuyPotionPack

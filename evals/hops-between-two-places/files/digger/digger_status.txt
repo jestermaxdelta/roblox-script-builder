@@ -1,0 +1,26 @@
+[Digger] 1.0.0  14:43:11  running 41m00s
+phase: standing at CrystalCave | job: stand
+Cash: 50.0K (10 minutes ago 50.0K)
+Crystals: 1,449 of 3,000 for the next rebirth (+30 a minute, 52 minutes left)
+Rebirths: 4
+Standing at: CrystalCave (for crystals)
+Loads sold in the Quarry: 0 since the start
+Place changes: 1,431
+Workers: 25.0K cash a second
+sent: {}
+refused: [] errors: 0
+
+14:42:49 stand at Quarry (for cash)
+14:42:51 stand at CrystalCave (for crystals)
+14:42:52 stand at Quarry (for cash)
+14:42:54 stand at CrystalCave (for crystals)
+14:42:56 stand at Quarry (for cash)
+14:42:57 stand at CrystalCave (for crystals)
+14:42:59 stand at Quarry (for cash)
+14:43:01 stand at CrystalCave (for crystals)
+14:43:02 stand at Quarry (for cash)
+14:43:04 stand at CrystalCave (for crystals)
+14:43:06 stand at Quarry (for cash)
+14:43:07 stand at CrystalCave (for crystals)
+14:43:09 stand at Quarry (for cash)
+14:43:11 stand at CrystalCave (for crystals)

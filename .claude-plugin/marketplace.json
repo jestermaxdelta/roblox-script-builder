@@ -1,0 +1,12 @@
+{
+  "name": "roblox-script-builder",
+  "owner": { "name": "jestermaxdelta" },
+  "metadata": { "description": "From a Roblox game dump to a farm that plays the game by itself." },
+  "plugins": [
+    {
+      "name": "roblox-script-builder",
+      "source": "./",
+      "description": "Builds complete autofarm scripts (Luau) for a Roblox game from a client dump, with panel, tests and simulator."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: add-potions-tab
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Claude adds a Potions tab to Logic.TABS and one new part file with the options (on or off, which potions, how many
+  to keep, when to use Mega) and a ticker that uses a potion when it owns more than the kept amount and none of that
+  kind is running. The state paths and UsePotion are added in 05_game.luau only; BuyPotionPack stays off the ALLOW
+  list. A new test covers keeping, not using twice, the choice, Mega after a rebirth and the refused purchase. The
+  build and all tests pass, and the message says what is new, where to find it and that it was not tried in the game.

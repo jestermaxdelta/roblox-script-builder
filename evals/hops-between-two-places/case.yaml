@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: hops-between-two-places
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Claude reads the status file and the brain, and names the cause: the script goes to the CrystalCave as soon as
+  the cash covers one rock (50,000), but the cave charges for every rock of a swing (40 rocks, 4 swings a second),
+  so the cash is gone at once. Back in the Quarry it leaves before the 5 second load is full, so no load is ever
+  sold. It changes Logic.pickSpot to two limits (enter only with cash for a long stay or for the rest of the goal,
+  leave when the cash no longer covers a full swing), adds a test that fails on the old code, runs all tests, and
+  says that the fix was tested on the bench and not in the running game.

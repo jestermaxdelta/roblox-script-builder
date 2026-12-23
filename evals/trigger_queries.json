@@ -1,0 +1,82 @@
+[
+  {
+    "query": "using the dump here D:\\dumps\\Grow a Mushroom Farm_2026-11-02_18-20-11 make a script for this game. the most optimized version, start to finish",
+    "should_trigger": true
+  },
+  {
+    "query": "heres a new dump, use what you learned from the last game and build one for this. i want it fully afk with the same hub",
+    "should_trigger": true
+  },
+  {
+    "query": "the farm keeps hopping between two zones and earns nothing, look at tycoon_status.txt in the workspace folder and fix it",
+    "should_trigger": true
+  },
+  {
+    "query": "add a tab to my autofarm hub for the new pets, i want to pick the egg and stop at a rarity. parts folder is in work/petsim",
+    "should_trigger": true
+  },
+  {
+    "query": "game updated last night and now my script says section switched off: 30_resets. new dump is in dumps/, get it working again",
+    "should_trigger": true
+  },
+  {
+    "query": "it says 0 machines bought after 20 min but i have 40M cash. why is it not buying anything? the project is in work/lumber, status and report file are in there",
+    "should_trigger": true
+  },
+  {
+    "query": "is this really the fastest order for rebirths? run the simulator with my current state.json and min-max the farm settings",
+    "should_trigger": true
+  },
+  {
+    "query": "make the autofarm rejoin by itself and start again after the server kicks me, it was standing still all night",
+    "should_trigger": true
+  },
+  {
+    "query": "write me a potassium script that collects the event candy in this obby and claims the daily chest, i dumped the game already (dumps/Candy Obby)",
+    "should_trigger": true
+  },
+  {
+    "query": "restart the script with the new version and keep watching the log, fix any bugs that come up while i sleep",
+    "should_trigger": true
+  },
+  {
+    "query": "i'm making a tycoon in roblox studio, can you script the droppers, the conveyor and the buy buttons for my plot",
+    "should_trigger": false
+  },
+  {
+    "query": "make the shop ui of my own roblox game look better, its a ScreenGui with 12 items and it breaks on phones",
+    "should_trigger": false
+  },
+  {
+    "query": "exploiters keep calling my BuyItem remote with a price of 0 in my game. how do i check that on the server",
+    "should_trigger": false
+  },
+  {
+    "query": "players lose their pets when they leave my game, i think my DataStore code is wrong. ServerScriptService/Data.lua",
+    "should_trigger": false
+  },
+  {
+    "query": "write a scraper that checks prices of 40 roblox limiteds on a website every hour and saves them to a csv",
+    "should_trigger": false
+  },
+  {
+    "query": "set the balance for my incremental game: 6 prestige layers, should take around 3 weeks to finish. i'll build it in studio later",
+    "should_trigger": false
+  },
+  {
+    "query": "i need a rojo project with selene and stylua for a new roblox game, plus a github action that runs the lune tests",
+    "should_trigger": false
+  },
+  {
+    "query": "make a python script that afk mines in minecraft on my own server, press w and hold left click for 2 hours",
+    "should_trigger": false
+  },
+  {
+    "query": "write a roblox studio plugin with a hub window that has tabs and settings, it should rename all selected parts",
+    "should_trigger": false
+  },
+  {
+    "query": "explain how remote events and remote functions work in roblox, i'm new to luau and want to make a clicker game",
+    "should_trigger": false
+  }
+]

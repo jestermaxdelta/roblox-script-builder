@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+assets/template/build/
+assets/template/ui_preview/out/
+assets/template/cand*/

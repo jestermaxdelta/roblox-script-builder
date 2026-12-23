@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: sawmill-first-version
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Claude makes a project from the template in saw/, reads the config and the client code of the tree, the carry
+  loop, the shop and the rewards, and builds one .luau file with a panel and a status file. The script chops with
+  the game's own interval, brings logs to the machines or the seller by standing in the zones, buys pads by standing
+  on them and board upgrades with Buy(kind), does the rebirth and collects gifts, daily and offline rewards. Every
+  server call goes through one ALLOW list without a single purchase or admin remote. The tests pass, and the last
+  message says how to load the file, that it has not run in the game yet, and what the first version leaves out.
