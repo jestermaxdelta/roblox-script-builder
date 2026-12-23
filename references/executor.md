@@ -107,7 +107,8 @@ end
 - **A payload the module cannot write breaks it for good.** The writer is left half filled, and afterwards not even the player's own clicks are sent (read in the module's code, tested in the bench). So after a failed send never send this kind again, and after two different kinds stop and ask for a rejoin.
 - `send` returns nothing. Success is a change in the state, within 0.4 to 0.9 s, for slow things 1.5 to 2.5 s (live). A wait that was too short called good requests failures.
 - `listen(fn)` of such a module returns a function that disconnects. Keep it for `stop`.
-- In our dumps the column "connections" of `remotes.txt` is always "-": the dumper asks the remote instead of its signal. It does not mean that nobody listens.
+- The column "connections" of `remotes.txt` counts the client's listeners, and each `    <- <script>` line below a row names the script of one listener: read that script first. `0` = nobody listens, `-` = unknown or no event (RemoteFunction). Prompts and click detectors are counted too (bench, not yet seen in a live dump).
+- A dump with "-" in every row comes from an older dumper that asked the remote instead of its signal. It does not mean that nobody listens.
 
 ## 8 Touch, prompts, buttons
 - **Touch: put the character there** (`root.CFrame`, speeds set to zero) and stay. Pads, circles, stars and presents worked this way (live). Of 193 jumps of up to 438 studs 2 were pulled back.
