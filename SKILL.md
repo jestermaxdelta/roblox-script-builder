@@ -62,6 +62,7 @@ parts/10_core      measured pace of the money    parts/20_farm   the toy game's 
 parts/80_brain     planner: goals, payback, resets, where to stand
 parts/90 to 94     status, report, Discord, rejoin, player and visual extras
 parts/95 to 97     panel library, pages, profiles, window            parts/99_main   start, main loop, anti-AFK
+  95_style_refined = the standard look (Refined in Graphite). Groups, tabs and sub tabs: Logic.TABS, Logic.SUBTABS in 01_logic
 tests/  sim/  live/  tools/  ui_preview/   and   assemble.py  check_all.sh  candidate.sh
 ```
 It runs as delivered for a small toy game, so there is always a working example. For a real game you replace five things: `parts/05_game.luau`, `parts/20_farm.luau`, `gamelib.luau` (the fake server), `game/` (real modules, `pull_modules.py`) and `sim/server.luau`. `tests/test_game.luau` checks them for any game. `tests/toy/` stays as it is: the engine and panel tests run on it, so they stay green whatever your game does. New sections go into the free numbers 21 to 79, one file per system, with decisions as pure `Logic.*` functions (testable without a game) and everything else in `Ctx`.

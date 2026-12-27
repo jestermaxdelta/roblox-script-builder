@@ -146,7 +146,8 @@ function Logic.pageLogKey(text)
 end
 -- Patterns for lower case text. A game part adds its own: table.insert(Logic.LOG_MILESTONE, "^zone %d+ ")
 Logic.LOG_PROBLEM = { "error", "failed", "could not", "did not", "does not", "do not", "not found", "not confirmed", "not loaded", "refused", "ignored", "changed nothing", "changes nothing",
-	"nothing changed", "gives nothing", "opens nothing", "missing", "unknown", "pulled back", "switched off", "no longer", "^stuck ", "is stuck", "stays stopped" }
+	"nothing changed", "gives nothing", "opens nothing", "missing", "unknown", "pulled back", "switched off", "no longer", "^stuck ", "is stuck", "been stuck", "stays stopped", "cannot", "please rejoin",
+	"finds nothing", "nothing has grown", "holds your character", "went missing", "damaged" }
 Logic.LOG_QUIET = { "^stand at ", "^loaded ", "^used ", " on$", " off$" }
 Logic.LOG_MILESTONE = { "^rebirth", "^prestige", "^ascen", "^evol", "unlocked", " reached", "new record" }
 -- log line -> time, text, kind: "problem", "milestone", "quiet" or "info", and how often Ctx.log says it came

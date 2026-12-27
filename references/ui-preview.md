@@ -14,10 +14,11 @@ python ui_preview/render.py --draw problem small           draw the last export 
 One command assembles the parts, plays the scene on the test bench, draws every tab, checks each picture and prints what it found. Exit code 1 means a problem or a NOTE (a section that did not load, an option that no page draws).
 
 - Pictures: `ui_preview/out/pictures/<width>x<height>_<tab>.png`, `_end` is the same page scrolled to its end. `_sheet1.png` and so on hold nine pictures each.
-- Drawn by itself: every tab at 1280x720 and 375x812; Home, Progress, Farming and Profiles also at 1920x1080, 2560x1440, 965x1000, 560x480 and 812x375; an open list, the search, the phone menu, the small bar with messages, every theme, the problem line, the stopped farm.
-- Other options: `--themes=Ocean`, `--extra=0`, `--seconds=60`, `--script=build/script.luau`, `--to=<folder>`. An unknown option is refused.
+- Drawn by itself: every tab at 1280x720 and 375x812; Home, Progress, Farming and Profiles also at 1920x1080, 2560x1440, 965x1000, 560x480 and 812x375; an open list, the search, the phone menu, the small bar with messages, every theme, the other UI styles (`style_Classic`), the problem line, the stopped farm.
+- The pictures show Refined in Graphite, the standard. A tab with parts gives one picture for each part: `1280x720_Visuals.png` is the first, `1280x720_Visuals_World.png` another one.
+- Other options: `--style=Classic`, `--themes=Ocean`, `--extra=0`, `--seconds=60`, `--script=build/script.luau`, `--to=<folder>`. An unknown option is refused.
 - Every run deletes the old pictures first. Why: an old report file was once read as the result of a new run; a picture can fool you in the same way.
-- Needs `lune`, `pip install playwright`, and Edge or Chrome. With an installed Roblox player it uses the game's own font files. Without one it says so, and then widths are only a guess.
+- Needs `lune`, `pip install playwright`, and Edge or Chrome (Firefox alone is not enough). With an installed Roblox player it uses the game's own font files. Without one it says so, and then widths are only a guess.
 
 ## Set the scene for your game
 Edit `ui_preview/scene.luau`: start values by the paths of `Ctx.val`, seconds of play, lines of the history file, saved profiles, three messages. Why: a panel full of zeros hides the long numbers, half-full bars and long names that break a layout. The flat content of a real `<slug>_state.json` fits into `set`, so the pictures show the user's own progress.
@@ -27,7 +28,7 @@ Take the middle of the game, and once the end of it: 1e300 amounts, the longest 
 `GAME.hud` in `00_skeleton.luau` (or set in `05_game.luau`) lists what the game itself keeps on the screen. The preview draws these as grey outlines, so you see what the panel covers.
 
 ## Judge them
-The printed checks find: cut text, text taller than its box, overlapping texts, letters under 11 px, contrast under 4.5, buttons under 30 px (34 on a phone), text off the screen. "0 problems" is only half of the job: raw internal names were found by eye in pictures that had passed every check. Open the sheets with the Read tool, then at least these in full size: Home at 1280x720 and 375x812, the longest settings tab, the problem line, the themes Graphite and Crimson.
+The printed checks find: cut text, text taller than its box, overlapping texts, letters under 11 px, contrast under 4.5, buttons under 30 px (34 on a phone), text off the screen. "0 problems" is only half of the job: raw internal names were found by eye in pictures that had passed every check. Open the sheets with the Read tool, then at least these in full size: Home at 1280x720 and 375x812, the longest settings tab, the phone menu, the problem line, the themes Midnight and Crimson. With groups of your own also 812x375: that is where the rail has the least height.
 
 | Look for | Why the script cannot tell |
 |---|---|

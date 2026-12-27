@@ -160,7 +160,12 @@ do
 		table.insert(accents, a[1])
 		dots[a[1]] = Color3.fromRGB(a[2][1], a[2][2], a[2][3])
 	end
-	local themes = {}
+	local themes: any, styles: any = {}, H and H.styles or {}
+	for _, d in styles do
+		if d.palette and not themes[1] then -- only a style with colours of its own needs this line
+			themes[1] = { "Style", "Colours of the style" }
+		end
+	end
 	for _, t in Logic.HUB_THEMES do
 		table.insert(themes, t[1])
 	end
@@ -173,13 +178,43 @@ do
 				H.colors.ownAccent = Color3.fromRGB(t[2].accent[1], t[2].accent[2], t[2].accent[3])
 			end
 		end
+		local own = H.look.palette
+		if CFG.HubTheme == "Style" and own then
+			H.colors.ownAccent = Color3.fromRGB(own.accent[1], own.accent[2], own.accent[3])
+		end
 		H.retheme()
 	end
 	local function look(o)
 		o.tab = "Interface"
 		Ctx.option(o)
 	end
-	look({ section = "Look", kind = "choice", key = "HubTheme", default = "Midnight", title = "Theme", hint = "The colours of the whole panel", values = themes, changed = dress })
+	if #styles > 1 then -- the files 95_style_<name>.luau; Classic is always there
+		look({ section = "Look", kind = "choice", key = "HubStyle", default = "Refined", title = "UI style", hint = "Another look and layout. Your settings stay", values = function()
+			local out = {}
+			for i, d in styles do
+				out[i] = { d.id, d.title }
+			end
+			return out
+		end, changed = function()
+			if H.restyle and H.look.id ~= CFG.HubStyle then
+				task.delay(0, H.restyle) -- the button that was clicked goes away with the old window
+			end
+		end })
+	end
+	if #styles > 2 then
+		look({ section = "Look", kind = "button", title = "Next style", hint = "Click through all of them", verb = "Next", fn = function()
+			local to = styles[(table.find(styles, H.look) or 0) % #styles + 1]
+			if not H.restyle then
+				return "The panel is not ready", "warn"
+			end
+			task.delay(0, H.restyle, to.id)
+			task.delay(0.2, function()
+				H.answer("UI style: " .. to.title, "info", 3)
+			end)
+			return nil
+		end })
+	end
+	look({ section = "Look", kind = "choice", key = "HubTheme", default = Logic.HUB_THEMES[1][1], title = "Theme", hint = "The colours of the whole panel", values = themes, changed = dress })
 	look({ section = "Look", kind = "choice", key = "HubAccent", default = "Theme", title = "Accent colour", hint = "The first dot follows the theme", values = accents, swatches = dots, changed = dress })
 	look({ section = "Look", kind = "slider", key = "HubScale", default = 100, min = 80, max = 140, step = 5, unit = "%", title = "Size", hint = "Bigger or smaller text and buttons" })
 	look({ section = "Look", kind = "slider", key = "HubAlpha", default = 0, min = 0, max = 40, step = 5, unit = "%", title = "Transparency", hint = "How much of the game shows through" })

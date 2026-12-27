@@ -1,7 +1,7 @@
-# The panel: parts 95_hub and 97_ui
+# The panel: parts 95 to 97
 
-The panel is finished code. For a new game you fill in names, tabs and options; you do not draw anything. `95_hub.luau` is the library (`Ctx.Hub`, called H below: colours, controls, lists, notifications), `97_ui.luau` is the window (title bar, sidebar, pages, search, small bar, problem line). `96_pages.luau` adds Home, Progress and Log, `96_profiles.luau` adds Interface and Profiles. Every part from 90 on may be missing: `if Ctx.Hub then`.
-Rarity RNG used this panel live. Tabs, a switch and the whole look were seen in the game. Dragging, dropdowns on every tab and phones were only tested on the bench: **not verified live**.
+The panel is finished code. For a new game you fill in names, tabs and options; you do not draw anything. `95_hub.luau` is the library (`Ctx.Hub`, called H below: colours, controls, lists, notifications), `97_ui.luau` is the window (title bar, sidebar, pages, search, small bar, problem line). `95_style_refined.luau` is the standard look, **Refined**, in the theme **Graphite**: a new project opens with it and needs no change for that. Without that file, or when it throws, the panel shows **Classic**, the look of the other two files, and the farm goes on. `96_pages.luau` adds Home, Progress and Log, `96_profiles.luau` adds Interface and Profiles. Every part from 90 on may be missing: `if Ctx.Hub then`.
+Rarity RNG used this panel live. Tabs, a switch and the whole look were seen in the game. Dragging, dropdowns on every tab and phones were only tested on the bench: **not verified live**. The fallback to Classic and extra groups were tested on the bench only.
 
 ## Contents
 1. [The look and why](#1-the-look-and-why)
@@ -15,28 +15,40 @@ Rarity RNG used this panel live. Tabs, a switch and the whole look were seen in 
 9. [News](#9-news)
 10. [Traps](#10-traps)
 11. [Check list and sizes](#11-check-list-and-sizes)
+12. [Styles: Refined, Classic, another one](#12-styles-refined-classic-another-one)
 
 ## 1. The look and why
 
 The first design was an artistic page around one big picture. It looked impressive and was slow to use, and it was thrown away for this one: a well-known kind of window, done very well. Do not invent an art style, do not put decoration where a setting could stand.
+Of 23 looks tried later, the calmest one was kept: Refined in Graphite. Start from it, do not design a new one.
 
 | Decision | Why |
 |---|---|
 | Sidebar with many tabs in groups, one page with cards | a player finds a setting by its place, not by scrolling one long list |
+| Refined: a rail with the groups, beside it only the tabs of the open group | the sidebar never has to be scrolled, also with six groups or on a phone |
+| Refined: plain plates without borders, one light only, behind the next goal | the eye goes to the goal first, settings stay quiet |
 | Title left, control right, one grey line of hint below | the eye runs down one edge |
 | Two columns from 560 px page width, else one | short lines, less scrolling, and phones work with the same code |
-| Text 18 and 16, titles 26, nothing smaller | Builder Sans: TextSize is the line height, the letters are 1/1.26 of it. 18 looks like 14 px in a browser |
+| Text 18 and 16, titles 22 to 24, only the names on the rail are 14 | Builder Sans: TextSize is the line height, the letters are 1/1.26 of it. 18 looks like 14 px in a browser |
 | Soft text has a contrast of 5:1 or more, tested for every theme | the panel lies over a bright, moving game |
 | One accent colour; green, yellow and red only mean good, warning, problem | a second bright colour makes both worthless |
 | No emoji, no pictures | an asset id can be deleted or blocked and leaves a white box. The logo is the first letter of the game, the icons are frames |
 | Light shows state: it runs around the window edge while the farm works, stands still after STOP and turns yellow for a problem | the player sees from the corner of the eye whether it runs. Glow that says nothing is only noise |
-| Gradients in three places only: what is on or filled (accent to partner colour), the sky behind the page title, lit card edges | everywhere else they fight with the text |
+| Classic: gradients in three places only: what is on or filled (accent to partner colour), the sky behind the page title, lit card edges | everywhere else they fight with the text |
 | One thing glides: the light behind the selected tab moves to the next one | the eye follows it, so the change of page needs no other effect |
 | Titles and big numbers in Builder Extended, all else in Builder Sans | a wide letter makes a number a headline without more size |
 | Motion 0.12 to 0.3 s, endless loops only for the state light, all off with "Reduce motion" | longer motion makes the panel feel slow |
 | START/STOP, state and Anti AFK stay in sight on every tab | these are the three things a player looks for |
 
-Measures: window 780x520 (at least 520x360), title bar 44, sidebar 172, menu on phones 224, card corner 10, rows 40 or more, toggle 40x22, touch targets 36 or more. Seven themes, eight accents, each with a partner colour for the gradients (`to`).
+| | Refined | Classic |
+|---|---|---|
+| Window, smallest | 852x556, 600x380 | 780x520, 520x360 |
+| Title bar, sidebar, menu on phones | 56, 208, 268 | 44, 172, 224 |
+| Rail | 58, up to 78 for a long group name | none |
+| Small bar | 384x64 | 420x56 |
+
+Both: rows 40 or more, toggle 40x22, touch targets 36 or more. Seven themes, eight accents, each with a partner colour for the gradients (`to`). The first theme in `Logic.HUB_THEMES` is the standard.
+Only values that differ from the standard are saved. So a player who chose a theme or a style keeps it, and one who never chose gets the new standard.
 
 ## 2. A white picture is the capture, not the panel
 
@@ -49,6 +61,8 @@ The first picture sent to the user came from `PrintWindow`, and that gives a whi
 |---|---|
 | Name, version, file names | `GAME` in `00_skeleton`. The title drops tags: "[UPD 3] Toy Tycoon (x2)" becomes "Toy Tycoon", logo letter T |
 | Tabs | `Logic.TABS` in `01_logic`: `{ "Group", { "Id", "Name", "One line below the title", "Icon" } }`. A tab nobody puts anything into stays hidden |
+| Groups | one more entry in the same list: `{ "Christmas", icon = "Gift", { "Xmas", "Christmas", "The winter event" } }`. Without `icon` it shows the icon of its first tab. Up to six groups fit in every size, names up to about 10 letters. Without a filled tab the group stays hidden |
+| Parts of a long tab | `Logic.SUBTABS` in `01_logic`: `Visuals = { { "FPS", { "More FPS", "AFK screen" } }, { "World", { "Picture" } } }` = tab, then one short word and the titles of its cards. A card named nowhere stands in the last part. Use it from about six cards. Search and `H.open` find a setting in its part |
 | Icon | found by the id: Home Progress Farming Upgrades Resets Items Rewards Teleports Player Visuals Server Interface Profiles Log. Spare ones for the fourth field: `Gem Ring Drop Castle Gift`. Else a neutral one |
 | Names of parts for the player | `Logic.UI_PARTS = { pets = "pets" }` in `01_logic`, used in "Pets could not start" |
 | Where the game's own buttons are | `GAME.hud = { { "Main/Cash", 0.08, 0.53, 0.16, 0.06, 50 } }`: path below PlayerGui, centre x and y, width and height as shares of the screen, weight 50 = always there, 1 = now and then. Without the list the visible frames are measured 3, 10 and 30 s after the start (not verified live). A place the player chose always wins |
@@ -69,7 +83,7 @@ A part describes an option, the panel draws it. The part reads the value as `CFG
 | `button` | none | button with a verb | `fn` returns text and kind; `verb` or `text` = the word on it, `style = "accent"` or `"danger"`, `confirm = true` = "Sure?" for 3 s |
 | `info` | none | live line; a card with only short ones becomes a strip on top | `fn` returns text and a colour name (`good warn bad soft`) |
 
-Fields for all: `tab`, `section` (the card), `key`, `default`, `title`, `hint`, `order`, `needs = "OtherKey"` (indented, dimmed while the other one is off), `changed = function(value)`.
+Fields for all: `tab`, `section` (the card), `key`, `default`, `title`, `hint`, `order`, `needs = "OtherKey"` (indented, folded away while the other one is off; a search for it leads to that switch), `changed = function(value)`.
 
 - `multi` stores what is off, because then a pet the game adds next week is on by itself.
 - Change values only with `Ctx.set(key, value)`. It checks the type, calls `changed`, saves, and the panel follows. A direct `CFG.x = y` is lost at the next start.
@@ -194,7 +208,7 @@ Records need no code: the panel reads `Ctx.REPORT.marks`, the list of the report
 Draw the panel without Roblox with `ui_preview/` (it reports text that is cut or overlaps, letters under 11 px, contrast under 4.5 and small buttons), then look at the pictures yourself.
 Sizes: 375x812 and 812x375 (phone, with touch), 560x420, 965x1000 (half a screen), 1280x720, 1920x1080, 2560x1440.
 
-- [ ] `lune run tests/test_hub.luau` and `lune run tests/test_ui.luau` print 0 failed, the type check of the assembled file is clean.
+- [ ] `lune run tests/test_hub.luau`, `test_ui` and `test_styles` print 0 failed, the type check of the assembled file is clean.
 - [ ] Every tab at every size, once more at 140 % and with the longest names of the game: nothing cut, nothing on top of something else.
 - [ ] Light follows the state: running, STOP, a problem, "Reduce motion".
 - [ ] Every theme: soft text on cards and text on the accent are readable.
@@ -202,6 +216,37 @@ Sizes: 375x812 and 812x375 (phone, with touch), 560x420, 965x1000 (half a screen
 - [ ] Every title and hint read aloud against section 6. No name of a remote, no internal key.
 - [ ] Every button pressed while the farm is stopped: a refusal says so and is yellow.
 - [ ] Search finds each setting by the word a player would type.
-- [ ] A second start replaces the panel, unload leaves nothing behind, a missing part 96 or 80 leaves a usable panel.
+- [ ] A second start replaces the panel, unload leaves nothing behind, a missing part 96 or 80 leaves a usable panel, a missing style file leaves Classic.
 - [ ] Beside the HUD of the game, not over it, at 1280x720 and 1920x1080.
 - [ ] Live: a picture of the real window, opened by you before the user gets it. Then every tab, a dropdown, dragging, resizing. Say what you did not see live.
+
+## 12. Styles: Refined, Classic, another one
+
+The player changes the style under Interface, "UI style". The list shows the styles whose files are there, and with only one there is no such line. The window is built again on the same page. Settings, theme and accent stay, and each style keeps its own place and size.
+
+Another style is one more file, `parts/95_style_<name>.luau`. The name has to sort after `95_hub` and before `96_`. Start from a copy of `95_style_refined.luau` or from this:
+
+```lua
+do
+	local H = Ctx.Hub
+	if H then
+		H.addStyle({
+			id = "Paper", title = "Paper",
+			metrics = { W = 800, H = 540 },
+			texts = { title = { size = 24 } },
+			shades = { cloud = false },
+			over = { card = function(base, ...)
+				local rows, card = base(...) -- the ready-made card, then change it
+				return rows, card
+			end },
+		})
+	end
+end
+```
+- Everything but `id` and `title` may be left out. What is left out looks like Classic. The full list of fields stands above `H.addStyle` in `95_hub`, the functions for the window (`window arrange placeTabs paintTab aim enter page`) near the top of `97_ui`.
+- `palette = { bg = { 10, 10, 12 }, ... }` gives a style its own colours: the theme list then gets the line "Style". Refined has none, it uses the theme.
+- To make it the standard: `Ctx.setting("HubStyle", "Paper")` in `95_hub`.
+- Draw with `H.new`, `H.put` and `H.color`, connect with `H.bind`. All of that is cleaned up when the window is built again. `H.keep` is only for listeners of the library itself.
+- A style that throws goes back to Classic, and the log says why ("UI style Paper error: ..."). The setting is not changed, so the repaired file works at the next start.
+- Take the names of tabs and groups from `E.tabs` and `Logic.TABS`, never from a fixed list, or the tabs of the next game are missing.
+- Then add it to the loops of `tests/test_styles.luau` and draw it: `python ui_preview/render.py --style=Paper --sheet`.

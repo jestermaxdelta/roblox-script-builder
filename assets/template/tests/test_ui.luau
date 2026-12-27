@@ -3,7 +3,7 @@ local T = require("../testlib").toy()
 local roblox = require("@lune/roblox")
 local Vector3, Vector2, UDim2, Enum = roblox.Vector3, roblox.Vector2, roblox.UDim2, roblox.Enum
 
-local PARTS = { "95_hub.luau", "97_ui.luau" } -- the smallest script with a panel
+local PARTS = { "95_hub.luau", "97_ui.luau" } -- the smallest script with a panel. Without a style file it is Classic; Refined is tested in test_styles
 local function world(opts)
 	opts = opts or {}
 	opts.parts = opts.parts or PARTS
@@ -685,31 +685,36 @@ T.check("not for a window that is opened later", (function() local at = where() 
 w.Farm.stop()
 
 -- the sidebar shows the open tab, wherever it is ----
-w = T.world({}) -- with every section of the farm, and something in every tab
-for _, g in w.Logic.TABS do for i = 2, #g do w.Ctx.option({ tab = g[i][1], section = "Test", kind = "toggle", key = "Fill" .. g[i][1], default = false, title = "Something" }) end end
-w.view(1280, 662)
-w.step(1)
-local nav = w.at(FULL .. "Side/Nav")
-local function inSight(id)
-	local b = w.at(NAV .. id)
-	local y, high = b.Position.Y.Offset - nav.CanvasPosition.Y, w.at(FULL .. "Side/Nav").Size.Y.Offset + w.at("Panel").Size.Y.Offset - 44
-	return b.Visible and y >= 0 and y + b.Size.Y.Offset <= high, ("%s at %d of %d"):format(id, y, high)
-end
-local shown, last = {}, nil
-for _, g in w.Logic.TABS do for i = 2, #g do if w.at(NAV .. g[i][1]).Visible then table.insert(shown, g[i][1]) end end end
-for i = 1, #shown do -- from the end to the start and back
-	last = shown[i % 2 == 1 and #shown - i // 2 or i // 2]
-	w.Ctx.Hub.open(last)
+local filled = {}
+for _, id in { "Refined", "Classic" } do
+	w = T.world({ files = { [SETTINGS] = w.Ctx.HttpService:JSONEncode({ HubStyle = id }) } }) -- with every section of the farm, and something in every tab
+	for _, g in w.Logic.TABS do for i = 2, #g do w.Ctx.option({ tab = g[i][1], section = "Test", kind = "toggle", key = "Fill" .. g[i][1], default = false, title = "Something" }) end end
+	w.view(1280, 662)
+	w.step(1)
+	T.check("the look " .. id, w.Ctx.Hub.look.id == id)
+	local nav = w.at(FULL .. "Side/Nav")
+	local function inSight(tab)
+		local x = w.at(NAV .. tab)
+		local y, high = x.Position.Y.Offset - nav.CanvasPosition.Y, nav.Size.Y.Offset + w.at("Panel").Size.Y.Offset - w.at(FULL .. "Header").Size.Y.Offset
+		return x.Visible and y >= 0 and y + x.Size.Y.Offset <= high, ("%s at %d of %d"):format(tab, y, high)
+	end
+	table.clear(filled)
+	for _, g in w.Logic.TABS do for i = 2, #g do if w.Ctx.Hub.filled(g[i][1]) then table.insert(filled, g[i][1]) end end end
+	T.check("every tab has something", #filled >= 13, #filled)
+	for i = 1, #filled do -- from the end to the start and back
+		local tab = filled[i % 2 == 1 and #filled - i // 2 or i // 2]
+		w.Ctx.Hub.open(tab)
+		w.step(0.5)
+		T.check(id .. ": the open tab is in sight: " .. tab, inSight(tab))
+	end
+	w.Ctx.Hub.open(filled[1])
+	w.Ctx.Hub.open(filled[#filled - 1])
 	w.step(0.5)
-	T.check("the open tab is in sight: " .. last, inSight(last))
+	w.view(812, 317)
+	w.step(1)
+	T.check(id .. ": also after the window got lower", inSight(filled[#filled - 1]))
+	w.Farm.stop()
 end
-w.Ctx.Hub.open(shown[1])
-w.Ctx.Hub.open(shown[#shown - 1])
-w.step(0.5)
-w.view(812, 317)
-w.step(1)
-T.check("also after the window got lower", inSight(shown[#shown - 1]))
-w.Farm.stop()
 
 -- a low, wide window (a phone held sideways): START/STOP is in the title bar, the tabs get its room ------
 w = world()
@@ -737,8 +742,8 @@ T.check("phone layout", size() == "359x738" and w.at(HEAD .. "/Start").Visible =
 T.check("the menu waits outside", w.at(FULL .. "Side").Position.X.Offset < -200 and w.at(FULL .. "Side/Search/Field") ~= nil and w.at(FULL .. "Shade").Visible == false)
 w.click(HEAD .. "/Menu")
 T.check("menu slides in", w.at(FULL .. "Side").Position.X.Offset == 0 and w.at(FULL .. "Shade").Visible == true)
-w.click(NAV .. shown[2])
-T.check("a tab closes it", w.at(FULL .. "Side").Position.X.Offset < -200 and w.at(PAGES .. shown[2]).Visible == true)
+w.click(NAV .. filled[2])
+T.check("a tab closes it", w.at(FULL .. "Side").Position.X.Offset < -200 and w.at(PAGES .. filled[2]).Visible == true)
 w.click(HEAD .. "/Menu")
 w.click(FULL .. "Shade")
 T.check("so does a tap beside it", w.at(FULL .. "Side").Position.X.Offset < -200)
@@ -747,7 +752,7 @@ T.check("START in the title bar", w.Farm.running == true and w.text(HEAD .. "/St
 w.click(HEAD .. "/Start")
 for _, group in w.Logic.TABS do
 	for i = 2, #group do
-		if w.at(NAV .. group[i][1]).Visible == true then
+		if w.Ctx.Hub.filled(group[i][1]) then
 			w.Ctx.Hub.open(group[i][1])
 			w.step(0.6)
 			T.check("page " .. group[i][1] .. " of the farm opens", w.at(PAGES .. group[i][1]) ~= nil and w.at(PAGES .. group[i][1]).Visible == true)
@@ -776,7 +781,7 @@ T.check("a round button brings the hidden panel back", w.at("Panel").Visible == 
 w.click("Round")
 T.check("back", w.at("Panel").Visible == true and w.at("Round").Visible == false)
 w.click(HEAD .. "/Collapse")
-T.check("phone bar", size() == "359x56", size())
+T.check("phone bar", size() == "359x64", size())
 w.Farm.stop()
 
 -- saved place, size, page and collapsed state come back ---------------------------------------------------

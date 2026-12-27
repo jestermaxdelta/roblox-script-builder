@@ -1,6 +1,6 @@
 --[[ Runs the assembled script on the test bench, plays the scene of scene.luau and writes the panel as JSON for every screen size and tab:
 	ui_preview/out/<width>x<height>_<tab>.json. render.py starts this file and turns the JSON into pictures; alone:
-	lune run ui_preview/export.luau [sizes=1280x720,375x812] [tabs=Home,Log] [themes=Midnight,Ocean] [extra=0] [seconds=60] [script=build/script.luau]
+	lune run ui_preview/export.luau [sizes=1280x720,375x812] [tabs=Home,Log] [themes=Midnight,Ocean] [style=Classic] [extra=0] [seconds=60] [script=build/script.luau]
 	A size lower or narrower than 480 is a phone: touch, big buttons, another start of the script. ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -74,6 +74,7 @@ local function note(text) table.insert(notes, text) print("NOTE " .. text) end
 
 local function run(touch, sizes)
 	local files = {}
+	if arg.style then files[T.GAME.slug .. "_settings.json"] = serde.encode("json", { HubStyle = arg.style }) end
 	local w = T.world({
 		name = touch and "phone" or "pc", server = true, set = scene.set, files = files, script = arg.script,
 		prefix = touch and "game:GetService(\"UserInputService\").TouchEnabled = true\n" or nil,
@@ -100,10 +101,10 @@ local function run(touch, sizes)
 	for _, group in w.Logic.TABS do
 		for i = 2, #group do
 			local id = group[i][1]
-			local b = w.at("Panel/Full/Side/Nav/" .. id)
-			if b and b.Visible and has(TABS, id) then table.insert(all, id) end
+			if H.filled(id) and has(TABS, id) then table.insert(all, id) end -- a style may show only the tabs of the open group
 		end
 	end
+	if arg.style and H.look.id ~= arg.style then note("no style " .. arg.style) end
 	for _, id in not touch and TABS or {} do if not table.find(all, id) then note("no tab " .. id) end end
 	local nav = w.at("Panel/Full/Side/Nav")
 	if nav then nav.CanvasPosition = Vector2.new(0, 0) end
@@ -114,7 +115,16 @@ local function run(touch, sizes)
 			if every or SOME[id] then
 				H.open(id)
 				w.step(0.6)
-				shot(s, id)
+				local parts = every and w.Logic.SUBTABS[id] or {} -- a long tab: one picture of each part
+				for i, part in parts do
+					local b = w.at(("Panel/Full/Stage/Pages/%s/Scroll/Content/Segments/%s"):format(id, part[1]))
+					if b and b.Visible then
+						b.Activated:Fire()
+						w.step(0.6)
+						shot(s, i == 1 and id or id .. "_" .. part[1])
+					end
+				end
+				if #parts == 0 then shot(s, id) end
 			end
 		end
 	end
@@ -183,6 +193,16 @@ local function run(touch, sizes)
 		end
 	end
 	C.set("HubTheme", w.Logic.HUB_THEMES[1][1])
+	local own = H.look.id
+	for _, st in not touch and H.styles or {} do
+		if st.id ~= own then
+			H.restyle(st.id)
+			w.step(0.6)
+			shot(s, "style_" .. st.id)
+		end
+	end
+	H.restyle(own)
+	w.step(0.6)
 	C.part("50_example", function() error("attempt to index nil with Boss") end)
 	C.stats.errors += 3
 	w.step(1)

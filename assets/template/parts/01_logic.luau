@@ -87,7 +87,9 @@ function Logic.migrate(t, version, steps)
 		end
 	end
 end
--- the tabs of the panel: group, then { id, label, one line under the title }. Ctx.option names a tab by its id
+-- the tabs of the panel: group, then { id, label, one line under the title, icon }. Ctx.option names a tab by its id. A tab or a group nobody puts
+-- anything into stays hidden. A game may add groups of its own, six in all: { "Christmas", icon = "Gift", { "Xmas", "Christmas", "The winter event" } }.
+-- Without icon the group shows the one of its first tab. Icons: H.ICONS in 95_hub
 Logic.TABS = {
 	{ "Main", { "Home", "Home", "What the farm does right now" }, { "Progress", "Progress", "How far you are and what comes next" } },
 	{
@@ -110,5 +112,16 @@ Logic.TABS = {
 		{ "Profiles", "Profiles", "Save, load and reset your settings" },
 		{ "Log", "Log", "Everything the farm did" },
 	},
+}
+-- a long tab is cut into parts: tab -> { { one short word, { titles of its cards } }, ... }. A card named nowhere stands in the last part
+Logic.SUBTABS = {
+	Player = { { "Moving", { "Walking", "Flying", "Body", "Character" } }, { "Camera", { "View", "Free camera" } } },
+	Visuals = {
+		{ "FPS", { "Quick setup", "More FPS", "AFK screen" } },
+		{ "Players", { "Players through walls", "Player radar", "Watch a player" } },
+		{ "World", { "Picture", "World" } },
+		{ "Screen", { "Less clutter", "Extra view", "Crosshair", "My character" } },
+	},
+	Server = { { "Server", { "Server", "Stay online", "More" } }, { "Discord", { "Discord" } } },
 }
 --PURE>>

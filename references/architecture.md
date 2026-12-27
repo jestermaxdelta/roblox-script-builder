@@ -18,7 +18,7 @@ How the parts in `assets/template/parts/` fit together, how to add a section, wh
 | part | does | for a new game |
 |---|---|---|
 | `00_skeleton` | GAME table, settings, log, server calls, movement, jobs, tickers, options | first line only |
-| `01_logic` | number and time texts, `Logic.TABS` (the tabs of the panel) | keep |
+| `01_logic` | number and time texts, `Logic.TABS` and `Logic.SUBTABS` (groups, tabs and parts of tabs of the panel) | keep, add your tabs |
 | `05_game` | the adapter: the only file that knows modules, state paths, remotes and places | write anew |
 | `10_core` | measured pace of the main currency | keep |
 | `20_farm` | the jobs of the toy game, the example to copy | replace |
@@ -26,7 +26,7 @@ How the parts in `assets/template/parts/` fit together, how to add a section, wh
 | `80_brain` | planner: next purchase, next reset, where to stand | keep, feed it with `Ctx.offer` and `Ctx.spot` |
 | `90_report`, `93_server` | status and report files, Discord, rejoin | keep, fill `Ctx.REPORT` |
 | `91_player`, `92_visuals`, `93_looks` | extras for the own character and screen | keep |
-| `95_hub`, `96_*`, `97_ui` | panel library, pages, profiles, window | keep |
+| `95_hub`, `95_style_refined`, `96_*`, `97_ui` | panel library, the standard look, pages, profiles, window | keep |
 | `99_main` | job loop, pause, anti AFK, start | keep |
 
 - Every part except the skeleton and `99_main` runs inside `Ctx.part(name, fn)`. One that throws while loading is switched off, named in the log and in the row "Switched off", and the others go on. WHY: after a game update one renamed module must not end the whole farm.

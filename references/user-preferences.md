@@ -17,7 +17,7 @@ Read this before the first line of code. Almost every row in part 1 had to be as
 | **Anti AFK in the first version** | Without it one game moved the idle player to another server every 18 minutes, and the farm was gone |
 | **Autostart, rejoin, and going on after a restart** | A farm without an autostart file stays dead until somebody comes home |
 | **A status file that explains itself** | It replaces screenshots. Write why something is not done, and since when a counter counts |
-| **A script-hub panel from the first version** | Sidebar, many tabs, cards, search, short hints. No invented art style: it was tried and had to be built again |
+| **A script-hub panel from the first version** | Sidebar, many tabs, cards, search, short hints. No invented art style: it was tried and had to be built again. The standard is "Refined" in the theme Graphite, keep it unless the user asks for another one (`hub-ui.md`, part 12) |
 | **Fun extras**, often called exploits | Fly, walk through walls, speed, teleports, camera and sky, FPS and graphics, black screen, server tools, odds, alerts. All client side (part 5) |
 | **Discord reports and alerts** to an address the user types in | One of the first things that gets switched on |
 | **A STOP that really stops** | The user presses STOP to walk around by hand. It stays stopped after a restart and a server change |

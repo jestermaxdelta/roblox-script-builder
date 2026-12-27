@@ -84,6 +84,9 @@ T.check("the long chart keeps the whole session", #rec >= 29 and #rec < 60 and r
 T.check("log line", select(3, L.pageLogLine("04:30:32 rebirth 3 done")) == "milestone" and select(3, L.pageLogLine("04:30:32 shop error: x")) == "problem"
 	and select(3, L.pageLogLine("04:30:32 loaded v1.0.0: Cash 5")) == "quiet" and select(3, L.pageLogLine("04:30:32 started")) == "info" and L.pageLogLine("no time") == "")
 T.check("a problem with a rebirth is a problem", select(3, L.pageLogLine("04:30:32 rebirth changed nothing, next try in 30s")) == "problem")
+for _, line in { "the server does not answer, please rejoin", "the game holds your character in place", "the farm finds nothing to do", "nothing has grown for a while", "the settings file was damaged, its copy is used" } do
+	T.check("a problem: " .. line, select(3, L.pageLogLine("04:30:32 " .. line)) == "problem")
+end
 T.check("a line that came more than once", select(2, L.pageLogLine("04:30:32 no pad (12 times)")) == "no pad" and select(4, L.pageLogLine("04:30:32 no pad (12 times)")) == 12)
 local LOG = { "04:00:01 started", "04:00:02 rebirth 1 done", "04:00:03 rebirth 2 done", "04:00:04 used Potion 1", "04:00:05 used Potion 2", "04:00:06 used Potion 3 (4 times)", "04:00:07 shop error: a 1", "04:00:08 started", "04:00:09 shop error: a 2" }
 local list, count = L.pageLog(LOG, nil, 60)

@@ -1,10 +1,10 @@
 --<<PURE
 -- the look: name -> colours as { r, g, b }. Everything else (hover, press, soft backs) is worked out in Logic.hubPalette.
 -- A new theme has to pass the contrast checks of tests/test_hub.luau
-Logic.HUB_THEMES = { -- to = the partner of the accent: fills run from one to the other
+Logic.HUB_THEMES = { -- the first one is the standard. to = the partner of the accent: fills run from one to the other
+	{ "Graphite", { bg = { 18, 18, 20 }, side = { 11, 11, 12 }, card = { 28, 28, 31 }, raised = { 48, 48, 52 }, line = { 58, 58, 63 }, text = { 242, 242, 244 }, soft = { 180, 180, 186 }, accent = { 230, 232, 238 }, to = { 128, 134, 150 } } },
 	{ "Midnight", { bg = { 13, 15, 24 }, side = { 8, 9, 16 }, card = { 23, 26, 40 }, raised = { 38, 43, 63 }, line = { 46, 52, 76 }, text = { 238, 242, 251 }, soft = { 168, 176, 202 }, accent = { 92, 190, 255 }, to = { 92, 104, 255 } } },
 	{ "Volt", { bg = { 14, 16, 14 }, side = { 8, 9, 8 }, card = { 24, 27, 24 }, raised = { 41, 46, 41 }, line = { 50, 57, 49 }, text = { 241, 245, 238 }, soft = { 174, 184, 170 }, accent = { 200, 250, 92 }, to = { 60, 214, 92 } } },
-	{ "Graphite", { bg = { 18, 18, 20 }, side = { 11, 11, 12 }, card = { 28, 28, 31 }, raised = { 48, 48, 52 }, line = { 58, 58, 63 }, text = { 242, 242, 244 }, soft = { 180, 180, 186 }, accent = { 230, 232, 238 }, to = { 128, 134, 150 } } },
 	{ "Crimson", { bg = { 21, 12, 16 }, side = { 13, 7, 10 }, card = { 34, 21, 27 }, raised = { 56, 36, 45 }, line = { 68, 43, 54 }, text = { 248, 239, 242 }, soft = { 204, 176, 186 }, accent = { 255, 106, 128 }, to = { 196, 62, 128 } } },
 	{ "Ocean", { bg = { 9, 18, 24 }, side = { 5, 11, 16 }, card = { 16, 30, 39 }, raised = { 29, 49, 62 }, line = { 34, 58, 73 }, text = { 234, 245, 249 }, soft = { 158, 188, 202 }, accent = { 66, 220, 236 }, to = { 44, 128, 236 } } },
 	{ "Forest", { bg = { 11, 18, 15 }, side = { 6, 11, 9 }, card = { 19, 30, 25 }, raised = { 34, 52, 43 }, line = { 40, 62, 51 }, text = { 236, 245, 239 }, soft = { 164, 189, 175 }, accent = { 96, 226, 146 }, to = { 30, 168, 146 } } },
@@ -30,27 +30,28 @@ function Logic.uiContrast(a, b) -- two luminances
 	return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
 end
 -- theme and accent name -> every colour of the panel as { r, g, b } 0..255. Unknown names give the default look
-function Logic.hubPalette(theme, accent)
-	local base: any = Logic.HUB_THEMES[1][2]
+function Logic.hubPalette(theme, accent, own) -- own = the colours of a style, for the theme "Style"
+	local base: any = own or Logic.HUB_THEMES[1][2]
 	for _, t in Logic.HUB_THEMES do
 		if t[1] == theme then
 			base = t[2]
 		end
 	end
 	local p: any = table.clone(base)
+	p.ownAccent = base.accent -- the dot "From the theme" in the list of accent colours
 	for _, a in Logic.HUB_ACCENTS do
 		if a[1] == accent then
 			p.accent, p.to = a[2], a[3]
 		end
 	end
-	p.good, p.warn, p.bad = { 98, 208, 142 }, { 255, 210, 96 }, { 255, 122, 122 }
+	p.good, p.warn, p.bad = base.good or { 98, 208, 142 }, base.warn or { 255, 210, 96 }, base.bad or { 255, 122, 122 } -- a light style brings darker ones
 	local function mix(a, b, t)
 		return { math.round(a[1] + (b[1] - a[1]) * t), math.round(a[2] + (b[2] - a[2]) * t), math.round(a[3] + (b[3] - a[3]) * t) }
 	end
-	local dark = mix(p.side, { 0, 0, 0 }, 0.3)
 	local function light(c)
 		return Logic.uiLuminance(c[1] / 255, c[2] / 255, c[3] / 255)
 	end
+	local dark = mix(light(p.side) <= light(p.text) and p.side or p.text, { 0, 0, 0 }, 0.3) -- in a light style the text is the dark one
 	p.onAccent = Logic.uiContrast(light(dark), light(p.accent)) >= Logic.uiContrast(1, light(p.accent)) and dark or { 255, 255, 255 }
 	p.cardHover, p.cardPress = mix(p.card, p.text, 0.05), mix(p.card, p.text, 0.09) -- a row under the pointer
 	p.raisedHover, p.raisedPress = mix(p.raised, p.text, 0.1), mix(p.raised, p.text, 0.03)
@@ -196,19 +197,74 @@ do
 	local H: any = { pages = {}, screen = nil, alive = true }
 	Ctx.Hub = H
 	Ctx.setting("ReduceMotion", false)
-	Ctx.setting("HubTheme", "Midnight") -- the Hub settings are described in 96_profiles.luau; the panel also works without that section
+	Ctx.setting("HubTheme", Logic.HUB_THEMES[1][1]) -- the Hub settings are described in 96_profiles.luau; the panel also works without that section
 	Ctx.setting("HubAccent", "Theme")
 	Ctx.setting("HubNotify", true)
+	Ctx.setting("HubStyle", "Refined") -- 95_style_refined.luau. A style that is not there gives Classic, the look of this file
+
+	-- styles: a file 95_style_<name>.luau adds a whole other look and layout with H.addStyle{ ... }. Everything in it is optional but id and title:
+	--   palette  { bg side card raised line text soft accent to = { r, g, b } }, used while the theme is "Style"
+	--   radius(r) -> r   stroke = thickness   fonts = { body, bold, heavy = Enum.Font, wide = Font or false }   texts = { title = { size =, color =, font = } }
+	--   shades   { glass = false or { rotation, function() return ColorSequence end, NumberSequence or nil }, ... }, false = plain
+	--   halo = false: no shadow around the window   over = { card = function(base, ...) ... }: stands in for H.card and so on, base is the ready-made one
+	--   metrics, window, arrange, placeTabs, paintTab, aim, enter, page: see 97_ui
+	-- A style that throws is no problem of the player: H.fault takes the panel back to Classic
+	H.styles, H.look = {}, { id = "Classic", title = "Classic" }
+	table.insert(H.styles, H.look)
+	function H.addStyle(def)
+		table.insert(H.styles, def)
+		return def
+	end
+
+	function H.fault(_why) end -- 97_ui: the open style threw, the window is built again in the first look
+	local inner = false -- the last error came out of a function of this file, not out of the style that stands in for it
+	local function ours(fn): any
+		return function(...)
+			local out = table.pack(pcall(fn, ...))
+			if not out[1] then
+				inner = true
+				error(out[2], 0)
+			end
+			return table.unpack(out, 2, out.n)
+		end
+	end
+	local function styled(over, ...): ...any -- runs a function of the style
+		inner = false
+		local out = table.pack(pcall(over, ...))
+		if not out[1] then
+			if not inner then
+				H.fault(out[2])
+			end
+			error(out[2], 0)
+		end
+		return table.unpack(out, 2, out.n)
+	end
 
 	local conns = {}
+	local kept: any = {} -- what the library itself listens to (sliders, key picker): it stays when the window is built again
 	function H.stop() -- 97_ui calls this from Ctx.uiDestroy
 		H.alive = false
+		for _, all in { conns, kept } do
+			for _, c in all do
+				pcall(function()
+					c:Disconnect()
+				end)
+			end
+			table.clear(all)
+		end
+	end
+
+	local cleaners: any = {} -- what has to be forgotten when the window is built again
+	function H.reset() -- the window goes, the library stays: 97_ui builds the next one in another style
 		for _, c in conns do
 			pcall(function()
 				c:Disconnect()
 			end)
 		end
 		table.clear(conns)
+		for _, fn in cleaners do
+			fn()
+		end
 	end
 
 	-- every drawing step and every callback goes through this ------------------------------------
@@ -222,8 +278,10 @@ do
 			pcall(setIdentity, 8)
 		end
 	end
+	local BUILDS = { panel = true, ["panel again"] = true } -- these steps make the window themselves
 	local function run(tries, name, fn, ...): any
 		raise()
+		local window = H.screen
 		local ok, v = pcall(fn, ...)
 		local lost = not ok and type(setIdentity) == "function" and string.find(tostring(v), "lacking capability", 1, true) ~= nil
 		if lost then
@@ -233,11 +291,13 @@ do
 		end
 		if ok then
 			return v
+		elseif H.screen ~= window and not BUILDS[name] then -- another style came while this step waited, its window is gone
+			return nil
 		end
 		if lost and tries < 5 and (name == "panel page" or string.sub(name, 1, 5) == "page ") then -- placing the cards again does no harm
 			local args = table.pack(...)
 			task.delay(0.3, function()
-				if H.alive then
+				if H.alive and H.screen == window then
 					run(tries + 1, name, fn, table.unpack(args, 1, args.n))
 				end
 			end)
@@ -253,6 +313,11 @@ do
 		return run(0, name, fn, ...)
 	end
 	local guard = H.guard
+	function H.keep(signal, fn)
+		if signal then
+			table.insert(kept, Ctx.bind(signal, fn))
+		end
+	end
 	function H.bind(signal, fn)
 		if signal then
 			table.insert(conns, Ctx.bind(signal, fn))
@@ -282,9 +347,15 @@ do
 	end)
 	local tweenInfo = {}
 	local aims: any = {} -- inst -> { prop = where it is going }
+	local runs: any = setmetatable({}, { __mode = "k" }) -- inst -> { prop = the movement on its way }
 	function H.place(inst, prop, value) -- at once, and H.move starts from here
 		aims[inst] = aims[inst] or {}
 		aims[inst][prop] = value
+		local run = runs[inst] and runs[inst][prop]
+		if run then -- live: a movement still on its way painted over the new value
+			runs[inst][prop] = nil
+			run:Cancel()
+		end
 		inst[prop] = value
 	end
 	function H.calm()
@@ -302,15 +373,22 @@ do
 		aim[prop] = value
 		local kind = springy and -seconds or seconds
 		tweenInfo[kind] = tweenInfo[kind] or TweenInfo.new(seconds, springy and Enum.EasingStyle.Back or Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-		Ctx.TweenService:Create(inst, tweenInfo[kind], { [prop] = value }):Play()
+		local run = Ctx.TweenService:Create(inst, tweenInfo[kind], { [prop] = value })
+		runs[inst] = runs[inst] or {}
+		runs[inst][prop] = run
+		run:Play()
 	end
 
 	-- colours --------------------------------------------------------------------------------------
 	-- names: bg side card raised line text soft accent onAccent good warn bad, and faint tint dim off float warnBack danger, *Hover, *Press
 	H.colors = {}
 	local bound: any = {} -- inst -> { prop = name of the colour }
+	table.insert(cleaners, function()
+		table.clear(bound)
+		table.clear(aims)
+	end)
 	local function readTheme()
-		for name, c in Logic.hubPalette(CFG.HubTheme, CFG.HubAccent) do
+		for name, c in Logic.hubPalette(CFG.HubTheme, CFG.HubAccent, CFG.HubTheme == "Style" and H.look.palette or nil) do
 			H.colors[name] = Color3.fromRGB(c[1], c[2], c[3])
 		end
 	end
@@ -394,7 +472,7 @@ do
 	end
 	local box = H.box
 	function H.corner(r): any
-		return new("UICorner", { CornerRadius = UDim.new(0, r) })
+		return new("UICorner", { CornerRadius = UDim.new(0, H.look.radius and H.look.radius(r) or r) })
 	end
 	local corner = H.corner
 	function H.pad(left, top, right, bottom): any
@@ -410,7 +488,7 @@ do
 	end
 	local list = H.list
 	function H.stroke(name): any
-		return new("UIStroke", { Thickness = 1, Color = name or "line", ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+		return new("UIStroke", { Thickness = H.look.stroke or 1, Color = name or "line", ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 	end
 	local stroke = H.stroke
 
@@ -419,7 +497,7 @@ do
 	--   glass  the fill of a card, a little darker towards the bottom        edge  the border of a card, lit from above
 	--   beam   a fill in the accent, from its partner colour to the accent   fade  a column of a chart, darker at its foot
 	--   ray    a border with one bright spot that H.orbit sends around it    cloud a soft light that ends in nothing
-	local lit: any = {} -- UIGradient -> kind, for a change of the theme
+	local lit: any = {} -- UIGradient -> its colours, for a change of the theme
 	local WHITE = Color3.new(1, 1, 1)
 	local function grey(v)
 		return Color3.new(v, v, v)
@@ -462,15 +540,27 @@ do
 		cursor = { 0, nil, veil(0, 0.56, 0.5, 0.82, 1, 0.93) },
 		sheen = { 0, nil, veil(0, 1, 0.35, 1, 0.5, 0.55, 0.65, 1, 1, 1) },
 	}
+	table.insert(cleaners, function()
+		table.clear(lit)
+	end)
+	H.ramp, H.veil, H.grey = ramp, veil, grey -- for the styles
 	function H.shade(parent, kind, rotation): any
 		raise()
 		local s = SHADES[kind]
+		local own = H.look.shades and H.look.shades[kind]
+		if own == false then -- plain: no change of the colour, and a light that is not there
+			s = { 0, function()
+				return ramp(0, WHITE, 1, WHITE)
+			end, s[3] and veil(0, 1, 1, 1) or nil }
+		elseif own then
+			s = own
+		end
 		local g: any = Instance.new("UIGradient")
 		g.Name = "Shade"
 		g.Rotation = rotation or s[1]
 		if s[2] then
 			g.Color = s[2]()
-			lit[g] = kind
+			lit[g] = s[2]
 		end
 		if s[3] then
 			g.Transparency = s[3]
@@ -488,6 +578,14 @@ do
 		local how = TweenInfo.new(seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, pause or 0)
 		table.insert(loops, { inst = inst, rest = rest, goal = goal, how = how, first = first, on = false })
 	end
+	table.insert(cleaners, function()
+		for _, l in loops do
+			if l.tween then
+				l.tween:Cancel()
+			end
+		end
+		table.clear(loops)
+	end)
 	function H.alight(yes)
 		yes = yes == true and not H.calm()
 		for i = #loops, 1, -1 do
@@ -520,7 +618,7 @@ do
 	-- a soft shadow around the window. It is no child of the window, which clips; it follows place, size and scale
 	function H.halo(panel, scaler, radius): any
 		local back = box({ Name = "Halo", ZIndex = 0, Parent = panel.Parent })
-		for i = 1, 9 do
+		for i = 1, H.look.halo == false and 0 or 9 do
 			new("Frame", { Name = "H" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 4), Size = UDim2.new(1, i * 5, 1, i * 5), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.945, Parent = back }, { corner(radius + math.floor(i * 2.5)) })
 		end
 		local function follow()
@@ -546,8 +644,8 @@ do
 			lit[gone] = nil
 			return
 		end
-		for g, kind in lit do
-			g.Color = SHADES[kind][2]()
+		for g, paint in lit do
+			g.Color = paint()
 		end
 	end
 
@@ -560,22 +658,41 @@ do
 		WIDER = Font.new("rbxasset://fonts/families/BuilderExtended.json", Enum.FontWeight.Bold)
 	end)
 	H.WIDE = WIDER
-	local STYLES: any = {
-		title = { BOLD, 22, "text", true },
-		heading = { BOLD, 18, "text" },
-		body = { MEDIUM, 18, "text" },
-		small = { MEDIUM, 16, "soft" },
-		number = { HEAVY, 26, "text", true },
-		label = { BOLD, 14, "soft", true },
-	}
+	local STYLES: any = {}
+	function H.useStyle(id) -- before the window is built. An unknown name gives the first look
+		H.look = H.styles[1]
+		for _, d in H.styles do
+			if d.id == id then
+				H.look = d
+			end
+		end
+		local f = H.look.fonts or {}
+		MEDIUM, BOLD, HEAVY = f.body or Enum.Font.BuilderSansMedium, f.bold or f.body or Enum.Font.BuilderSansBold, f.heavy or f.bold or Enum.Font.BuilderSansExtraBold
+		H.FONT, H.BOLD, H.HEAVY = MEDIUM, BOLD, HEAVY
+		H.WIDE = f.wide == nil and WIDER or f.wide or nil
+		STYLES = {
+			title = { BOLD, 22, "text", true },
+			heading = { BOLD, 18, "text" },
+			body = { MEDIUM, 18, "text" },
+			small = { MEDIUM, 16, "soft" },
+			number = { HEAVY, 26, "text", true },
+			label = { BOLD, 14, "soft", true },
+		}
+		for name, t in H.look.texts or {} do
+			local base = STYLES[name]
+			STYLES[name] = { t.font or base[1], t.size or base[2], t.color or base[3], t.wide == nil and base[4] or t.wide }
+		end
+		readTheme()
+	end
+	H.useStyle(nil)
 	local LEFT, RIGHT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right, Enum.TextXAlignment.Center
 	-- without a Size the text fills the width and grows downwards; with one it is cut at the end
 	function H.text(parent, style, props): any
 		local s = STYLES[style] or STYLES.body
 		local p: any = props and table.clone(props) or {}
 		p.Text = p.Text or ""
-		if s[4] and WIDER and p.Font == nil then
-			p.FontFace = p.FontFace or WIDER
+		if s[4] and H.WIDE and p.Font == nil then
+			p.FontFace = p.FontFace or H.WIDE
 		else
 			p.Font = p.Font or s[1]
 		end
@@ -592,7 +709,11 @@ do
 			p.TextTruncate = p.TextTruncate or Enum.TextTruncate.AtEnd
 		end
 		p.Parent = parent
-		return new("TextLabel", p)
+		local label = new("TextLabel", p)
+		if H.look.text then
+			H.look.text(label, style)
+		end
+		return label
 	end
 	local text = H.text
 
@@ -628,6 +749,7 @@ do
 		Rewards = { { 5, 2, 6, 7, 3 }, { 4, 2, 8, 3 }, { 2, 3, 12, 3, 1.5, 1 }, { 7, 8, 2, 4 }, { 4, 12, 8, 2, 1 } },
 		Gift = { { 2, 5, 5, 3, 1 }, { 9, 5, 5, 3, 1 }, { 3, 9, 4, 5, 1 }, { 9, 9, 4, 5, 1 }, { 4, 2, 3, 2, 1 }, { 9, 2, 3, 2, 1 } },
 		Teleports = { { 3, 1, 10, 10, 5, 3 }, { 5, 10, 6, 1 }, { 6, 11, 4, 2 }, { 7, 13, 2, 2 } },
+		Players = { { 3, 3, 5, 5, 2.5 }, { 0.5, 9, 10, 5, 2.5 }, { 10, 4, 4, 4, 2 }, { 11.5, 9, 4, 4, 2 } },
 		Player = { { 5, 2, 6, 6, 3 }, { 2, 9, 12, 5, 2.5 } },
 		Visuals = { { 1, 4, 14, 8, 4, 2 }, { 6, 6, 4, 4, 2 } },
 		Server = { { 2, 3, 8, 4, 1 }, { 11, 3, 3, 4, 1 }, { 2, 9, 8, 4, 1 }, { 11, 9, 3, 4, 1 } },
@@ -986,6 +1108,9 @@ do
 
 	-- the list above everything: one for all dropdowns ------------------------------------------------------
 	local pop: any = nil
+	table.insert(cleaners, function()
+		pop, H.popup = nil, nil
+	end)
 	local LINE_H = UserInputService.TouchEnabled == true and 40 or 36
 	local function buildPopup()
 		local layer = new("TextButton", { Name = "Popup", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 50, Parent = H.screen })
@@ -1168,7 +1293,12 @@ do
 	local function say(o, what)
 		Ctx.log(tostring(o.title) .. what)
 	end
+	H.allowed = allowedNow
 	local rowsOf: any = {} -- key or title -> row, for H.flash
+	local needsOf: any = {} -- key or title -> the switch it hangs on
+	table.insert(cleaners, function()
+		table.clear(rowsOf)
+	end)
 	-- each maker returns the row, its texts and paint(open); open = false while the option is greyed out
 	local KIND: any = {}
 	function KIND.toggle(card, o): (any, any, any)
@@ -1297,12 +1427,12 @@ do
 	end
 	local MOUSE, TOUCH, MOVE = Enum.UserInputType.MouseButton1, Enum.UserInputType.Touch, Enum.UserInputType.MouseMovement
 	local sliding: any = nil
-	H.bind(UserInputService.InputChanged, function(input)
+	H.keep(UserInputService.InputChanged, function(input)
 		if sliding and (input == sliding.input or (sliding.mouse and input.UserInputType == MOVE)) then
 			guard("panel slider", sliding.to, input.Position.X)
 		end
 	end)
-	H.bind(UserInputService.InputEnded, function(input)
+	H.keep(UserInputService.InputEnded, function(input)
 		if sliding and (input == sliding.input or (sliding.mouse and input.UserInputType == MOUSE)) then
 			local s = sliding
 			sliding = nil
@@ -1455,7 +1585,7 @@ do
 	end
 	local picking: any = nil
 	local pickedAt = -1
-	H.bind(UserInputService.InputBegan, function(input)
+	H.keep(UserInputService.InputBegan, function(input)
 		if picking and input.UserInputType == Enum.UserInputType.Keyboard then
 			local p = picking
 			picking = nil
@@ -1558,11 +1688,37 @@ do
 		end
 	end
 
+	-- a function of a style in place of one of this file. What the style forgets to hand back is taken from base:
+	-- a style for buttons that returns two of three values once broke every page with a button row
+	local function instead(over, base, ...): ...any
+		local kept: any = nil
+		local out: any = table.pack(styled(over, ours(function(...)
+			kept = table.pack(base(...))
+			return table.unpack(kept, 1, kept.n)
+		end), ...))
+		if kept then
+			for i = 1, kept.n do
+				if out[i] == nil then
+					out[i] = kept[i]
+				end
+			end
+			out.n = math.max(out.n, kept.n)
+		end
+		return table.unpack(out, 1, out.n)
+	end
+
 	-- draws one option. Returns { row, paint }; paint() brings it up to date and runs by itself while its page is open
 	function H.control(card, o): any
 		local make = o.swatches and swatches or KIND[o.kind]
 		if not make then
 			error("unknown kind of option: " .. tostring(o.kind))
+		end
+		local over = H.look.over and H.look.over[o.swatches and "swatches" or o.kind]
+		if over then
+			local base = make
+			make = function(...)
+				return instead(over, base, ...)
+			end
 		end
 		local own = making
 		making = nil -- the control paints its parts itself
@@ -1574,9 +1730,9 @@ do
 		local w: any = { row = row, option = o }
 		function w.paint()
 			local there = o.kind == "button" or o.kind == "info" or CFG[o.key] ~= nil -- a section that could not start has no setting
-			put(row, "Visible", there)
+			local open = allowedNow(o)
+			put(row, "Visible", there and open) -- what hangs on a switch comes out once the switch is on: a page shows only what can be used
 			if there then
-				local open = allowedNow(o)
 				if parts.title then
 					color(parts.title, "TextColor3", open and "text" or "faint")
 				end
@@ -1587,6 +1743,7 @@ do
 			end
 		end
 		rowsOf[tostring(o.key or o.title)] = row
+		needsOf[tostring(o.key or o.title)] = o.needs
 		live(w.paint)
 		return w
 	end
@@ -1633,21 +1790,65 @@ do
 			end
 		end
 	end
-	function H.rowOf(key): any
-		return rowsOf[tostring(key)]
-	end
-	function H.flash(key): boolean -- shows where a setting is: its row lights up for a moment
+	function H.rowOf(key): any -- of a setting that is folded away: the row of its switch
 		local row = rowsOf[tostring(key)]
+		for _ = 1, 4 do
+			if row and not row.Visible and needsOf[tostring(key)] then
+				key = needsOf[tostring(key)]
+				row = rowsOf[tostring(key)]
+			end
+		end
+		return row
+	end
+	-- a row of small buttons, one of them is on: the parts of a long page. Returns the frame and paint(name)
+	function H.segments(parent, names, pick): (any, any)
+		local TALL_S = UserInputService.TouchEnabled == true and 38 or 32
+		local from, wide, sum = {}, {}, 0 -- of each part, as a share of the bar; six equal parts are too narrow for "Colours" on a phone
+		for i, name in names do
+			wide[i] = UserInputService.TouchEnabled == true and #names > 4 and math.max(#name, 4) + 3 or 1
+			sum += wide[i]
+		end
+		for i in names do
+			wide[i] /= sum
+			from[i] = i == 1 and 0 or from[i - 1] + wide[i - 1]
+		end
+		local bar = new("Frame", { Name = "Segments", Size = UDim2.new(1, 0, 0, TALL_S + 6), BackgroundColor3 = "side", Parent = parent }, { corner(11), stroke("line") })
+		local cursor = new("Frame", { Name = "Cursor", Position = UDim2.fromOffset(3, 3), Size = UDim2.new(wide[1], -6, 0, TALL_S), BackgroundColor3 = "raised", Parent = bar }, { corner(8) })
+		local parts: any = {}
+		for i, name in names do
+			local b = new("TextButton", { Name = name, Text = name, Font = BOLD, TextSize = 17, TextColor3 = "soft", BackgroundTransparency = 1, AutoButtonColor = false, Position = UDim2.new(from[i], 3, 0, 3), Size = UDim2.new(wide[i], -6, 0, TALL_S), ZIndex = 2, Parent = bar }, { corner(8) })
+			on(b, "Activated", function()
+				pick(name)
+			end)
+			parts[i] = { name = name, button = b }
+		end
+		return bar, function(now, seconds)
+			for i, x in parts do
+				color(x.button, "TextColor3", x.name == now and "text" or "soft", 0.15)
+				if x.name == now then
+					H.move(cursor, "Position", UDim2.new(from[i], 3, 0, 3), seconds or 0.25)
+					if wide[i] ~= wide[1] or sum ~= #names then
+						H.move(cursor, "Size", UDim2.new(wide[i], -6, 0, TALL_S), seconds or 0.25)
+					end
+				end
+			end
+		end, { bar = bar, cursor = cursor, parts = parts }
+	end
+	local flashed: any = setmetatable({}, { __mode = "k" }) -- how see-through a row was before it lit up
+	function H.flash(key): boolean -- shows where a setting is: its row lights up for a moment
+		local row = H.rowOf(key)
 		if not row then
 			return false
 		end
 		local before = bound[row] and bound[row].BackgroundColor3 or "cardHover"
+		flashed[row] = flashed[row] or row.BackgroundTransparency or 1
 		color(row, "BackgroundColor3", "tint")
 		H.place(row, "BackgroundTransparency", 0)
 		task.delay(1.2, function()
 			if H.alive then
 				guard("panel flash", function()
-					H.move(row, "BackgroundTransparency", 1, 0.2)
+					H.move(row, "BackgroundTransparency", flashed[row] or 1, 0.2)
+					flashed[row] = nil
 					task.wait(0.2)
 					color(row, "BackgroundColor3", before)
 				end)
@@ -1675,6 +1876,14 @@ do
 	local toasts: any = {}
 	local holder: any = nil
 	local turn = 0
+	table.insert(cleaners, function()
+		toasts, holder = {}, nil
+		H.screen, H.follow = nil, nil
+		function H.refresh() end
+		function H.open(tab, key)
+			H.wanted = { tab, key }
+		end
+	end)
 	function H.answer(what, kind, seconds) -- to something the player just did: also with the notifications switched off. H.notify does not wait, so nobody sees the change
 		local shown = CFG.HubNotify
 		CFG.HubNotify = true
@@ -1761,5 +1970,19 @@ do
 				end
 			end)
 		end)
+	end
+
+	-- what a style may stand in for: over.card(base, parent, title, order) and so on. base is the function of this file
+	H.base = {}
+	for _, name in { "card", "row", "button", "bar", "strip", "rim", "stat", "logo", "icon", "react", "segments", "halo", "glowDot" } do
+		local base = ours(H[name])
+		H.base[name] = base
+		H[name] = function(...)
+			local over = H.look.over and H.look.over[name]
+			if over then
+				return styled(over, base, ...) -- base is H.base[name] itself: a style can tell by it who calls
+			end
+			return base(...)
+		end
 	end
 end

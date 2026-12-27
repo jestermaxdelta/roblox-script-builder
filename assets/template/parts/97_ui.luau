@@ -1,23 +1,24 @@
 --<<PURE
+Logic.SUBTABS = Logic.SUBTABS or {} -- the parts of long tabs, see 01_logic
 -- section of the script -> its name for the player, for the line about sections that could not start. A game adds its own in 01_logic:
 -- Logic.UI_PARTS = { pets = "pets" }
 Logic.UI_PARTS = Logic.UI_PARTS or {}
 for part, name in {
 	core = "the pace", farm = "farming", brain = "planning", report = "the report", player = "player extras", visuals = "visuals", server = "server tools",
-	pages = "Home and Log", profiles = "profiles", ui = "the panel", main = "the main loop",
+	pages = "Home and Log", profiles = "profiles", style_refined = "the UI style Refined", ui = "the panel", main = "the main loop",
 } do
 	Logic.UI_PARTS[part] = Logic.UI_PARTS[part] or name
 end
 -- panel geometry. In: screen size, wished size (nil = default), size chosen by the player (1 = normal).
 -- Out: UIScale, width, height, sidebar beside the page or not, phone or not
-function Logic.uiFit(vw, vh, wantW, wantH, zoom)
+function Logic.uiFit(vw, vh, wantW, wantH, zoom, minW, minH)
 	-- text never gets smaller than designed unless the player wants that; it grows on 1440p and 4K screens
 	local scale = (vh >= 1300 and math.min(math.floor(vh / 1080 * 20) / 20, 2) or 1) * (zoom or 1)
 	scale = math.max(0.5, math.min(scale, (vw - 16) / 320, (vh - 16) / 280))
 	local maxW, maxH = math.floor((vw - 16) / scale), math.floor((vh - 16) / scale)
 	local phone = maxW < 620 or maxH < 380 -- nearly the whole screen
-	local w = phone and maxW or math.clamp(wantW or 780, 520, maxW)
-	local h = phone and maxH or math.clamp(wantH or 520, 360, maxH)
+	local w = phone and maxW or math.clamp(wantW or 780, math.min(minW or 520, maxW), maxW)
+	local h = phone and maxH or math.clamp(wantH or 520, math.min(minH or 360, maxH), maxH)
 	return scale, math.floor(w), math.floor(h), w >= 520, phone
 end
 -- the left part of the title bar for a window of width w. buttons, search = room taken on the right, name, version = widths of the texts.
@@ -205,12 +206,19 @@ do
 	-- the window: title bar, sidebar, pages, small bar, search, problem line. The building blocks are in 95_hub.luau
 	local GAME = Ctx.GAME
 	local PANEL_NAME = "ScriptFarmPanel"
+	-- A style (H.look, see 95_hub) may change the sizes with metrics = { HEAD =, SIDE =, ... } and then the whole window with these functions, E = everything below:
+	--   window(E)                     once, when all parts stand: paint, move, hide, add
+	--   arrange(E, w, h, wide, phone) after every change of the size: places the parts. E.state.width = width of the page without its margins
+	--   placeTabs(E, shown)           instead of the list in the sidebar. shown = the tabs to place, in order
+	--   paintTab(E, tab, open)        when a tab opens or closes     aim(E, tab, seconds)  instead of the cursor of the sidebar
+	--   enter(E, page, id)            instead of the short move when a tab opens     page(E, page, id)  when a page was built
 	local HEAD, SIDE, DRAWER, FOOT = 44, 172, 224, 80 -- unscaled px
 	local LOW = 420 -- a wide window lower than this (a phone held sideways) has START/STOP in the title bar, so more tabs fit
 	local TAB, GROUP = UserInputService.TouchEnabled == true and 40 or 31, 27 -- height of a tab and of a group heading in the sidebar
 	local GAP = 6 -- the page stands this far inside the window, right and bottom
 	local MINI_W, MINI_H = 420, 56
 	local TWO_COLUMNS = 560 -- a page this wide gets two columns
+	local CHAR = 7.2 -- px of a letter on average, for the status in the title bar
 
 	-- what a game shows on the screen all the time, so the panel starts beside it. GAME.hud lists it from the dump as
 	-- { "path below PlayerGui", centre x, centre y, width, height as shares of the screen, weight }: 50 = always there, 1 = only now and then.
@@ -224,6 +232,7 @@ do
 	Ctx.setting("HubKey", "RightControl")
 	Ctx.setting("HubStartMini", false)
 	Ctx.setting("HubNotifyOff", {})
+	local TOUCH_SCREEN = UserInputService.TouchEnabled == true
 	local LAYOUT = 2 -- count this up when the size of the window changes for good
 	local ui: any = Ctx.setting("Ui", {}) -- x, y, w, h of the panel, mx, my of the small bar, page, mini, v = LAYOUT
 	if ui.v ~= LAYOUT then -- saved by an older panel: its place and size do not fit this one
@@ -434,10 +443,10 @@ do
 	H.now, H.afk, H.offNames, H.goalNow, H.goalCalm = nowText, afk, offNames, goalNow, calm
 
 	-- tabs ----------------------------------------------------------------------------------
-	local TABS, TAB_OF = {}, {} -- { id, label, line, group }
+	local TABS, TAB_OF = {}, {} -- { id, label, line, icon, group, sign = icon of the group }
 	for _, group in Logic.TABS do
 		for i = 2, #group do
-			local t = { id = group[i][1], label = group[i][2], line = group[i][3] or "", icon = group[i][4], group = group[1] }
+			local t = { id = group[i][1], label = group[i][2], line = group[i][3] or "", icon = group[i][4], group = group[1], sign = group.icon }
 			table.insert(TABS, t)
 			TAB_OF[t.id] = t
 		end
@@ -480,7 +489,28 @@ do
 		return cards
 	end
 
+	local round = 0 -- counts the windows: the loop of an old one ends
+	local plain = {} -- pages a style could not dress: said once each
 	local function build()
+		round += 1
+		local mine = round
+		local S: any = setmetatable({}, { __index = H.look })
+		for _, k in { "arrange", "placeTabs", "paintTab", "aim", "enter" } do
+			local fn = H.look[k]
+			S[k] = fn and function(...)
+				local ok, why = pcall(fn, ...)
+				if not ok then
+					H.fault(why)
+					error(why, 0)
+				end
+			end
+		end
+		local M: any = S.metrics or {}
+		HEAD, SIDE, DRAWER, FOOT = M.HEAD or 44, M.SIDE or 172, M.DRAWER or 224, M.FOOT or 80
+		TAB, GROUP, GAP = M.TAB or TOUCH_SCREEN and 40 or 31, M.GROUP or 27, M.GAP or 6
+		MINI_W, MINI_H, TWO_COLUMNS = M.MINI_W or 420, M.MINI_H or 56, M.TWO_COLUMNS or 560
+		CHAR = M.CHAR or 7.2
+		local E: any = { H = H, ui = ui }
 		-- where the panel lives: gethui, else CoreGui, else PlayerGui ----------------------
 		local roots = {}
 		pcall(function()
@@ -558,10 +588,11 @@ do
 		local header = box({ Name = "Header", Size = UDim2.new(1, 0, 0, HEAD), Active = true, ZIndex = 10, Parent = full })
 		local menu = symbol(header, "Menu", "menu", { Position = UDim2.fromOffset(5, (HEAD - KNOB) / 2), Size = UDim2.fromOffset(KNOB, KNOB) })
 		local brand = box({ Name = "Brand", Position = UDim2.fromOffset(14, 0), Size = UDim2.fromScale(0, 1), Visible = true, Parent = header })
-		H.logo(brand, 20).Position = UDim2.fromOffset(0, 12)
+		E.logo = H.logo(brand, 20)
+		E.logo.Position = UDim2.fromOffset(0, 12)
 		local name, number = Logic.hubName(GAME.name), "v" .. tostring(GAME.version)
 		local nameW, numberW = math.ceil(Logic.hubTextWidth(name) * 1.17) + 10, math.ceil(Logic.hubTextWidth(number) * 0.92) + 8 -- both a little wider than the text
-		local title = text(brand, "title", { Name = "Title", Text = name, TextSize = 17, Position = UDim2.fromOffset(28, 0), Size = UDim2.new(0, nameW, 1, 0) })
+		E.title, E.titleW, E.versionW = text(brand, "title", { Name = "Title", Text = name, TextSize = 17, Position = UDim2.fromOffset(28, 0), Size = UDim2.new(0, nameW, 1, 0) }), nameW, numberW
 		local version = text(brand, "small", { Name = "Version", Text = number, Size = UDim2.new(0, numberW, 1, 0) })
 		local pill = new("TextButton", { Name = "Status", Text = "", AutoButtonColor = false, BackgroundColor3 = "card", Position = UDim2.fromOffset(180, 9), Size = UDim2.fromOffset(120, 26), Parent = header }, { corner(13), H.rim() })
 		local dot = new("Frame", { Name = "Dot", Position = UDim2.fromOffset(10, 9), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = "soft", Parent = pill }, { corner(4) })
@@ -608,6 +639,10 @@ do
 			local y: any = nil
 			for _, t in state.tabs or {} do
 				y = t.id == id and t.button.Visible and t.y or y
+				if S.aim and t.id == id then
+					S.aim(E, t, seconds)
+					return
+				end
 			end
 			put(cursor, "Visible", y ~= nil)
 			if y then
@@ -615,7 +650,7 @@ do
 			end
 		end
 		local foot = box({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, FOOT), Parent = side })
-		new("Frame", { Name = "Rule", BackgroundColor3 = "line", Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -20, 0, 1), Parent = foot })
+		E.footRule = new("Frame", { Name = "Rule", BackgroundColor3 = "line", Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -20, 0, 1), Parent = foot })
 		local afkDot = new("Frame", { Name = "AfkDot", Position = UDim2.fromOffset(16, 14), Size = UDim2.fromOffset(8, 8), Parent = foot }, { corner(4) })
 		local afkText = text(foot, "small", { Name = "Afk", Position = UDim2.fromOffset(32, 9), Size = UDim2.new(1, -40, 0, 18) })
 		local paintSideStart, sideStart = startButton(foot, { Name = "Start", text = "START", Position = UDim2.fromOffset(10, 35), Size = UDim2.new(1, -18, 0, 38) })
@@ -642,8 +677,8 @@ do
 		local expand = symbol(mini, "Expand", "plus", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 10), Size = UDim2.fromOffset(36, 36) })
 
 		-- the round button that brings a hidden panel back where there is no keyboard
-		local round = new("TextButton", { Name = "Round", Text = "", AutoButtonColor = false, BackgroundColor3 = "side", Position = UDim2.new(0, 12, 0.36, 0), Size = UDim2.fromOffset(48, 48), Visible = false, Parent = screen }, { corner(24), H.stroke("accent") })
-		H.logo(round, 24).Position = UDim2.fromOffset(12, 12)
+		local roundButton = new("TextButton", { Name = "Round", Text = "", AutoButtonColor = false, BackgroundColor3 = "side", Position = UDim2.new(0, 12, 0.36, 0), Size = UDim2.fromOffset(48, 48), Visible = false, Parent = screen }, { corner(24), H.stroke("accent") })
+		H.logo(roundButton, 24).Position = UDim2.fromOffset(12, 12)
 
 		H.screen = screen -- from here on lists and notifications can be drawn
 
@@ -667,6 +702,12 @@ do
 		local function columns(p) -- two columns, or one below the other
 			local two = state.columns == true
 			local lone = #p.right:GetChildren() <= 1 -- only its layout: the left column gets the whole width
+			if not lone and p.subs then
+				lone = true
+				for _, c in p.cards do
+					lone = lone and not (c.sub == p.sub and c.at == 2)
+				end
+			end
 			put(p.flow, "FillDirection", two and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical)
 			put(p.left, "Size", two and not lone and UDim2.new(0.5, -6, 0, 0) or UDim2.new(1, 0, 0, 0))
 			put(p.right, "Size", two and UDim2.new(0.5, -6, 0, 0) or UDim2.new(1, 0, 0, 0))
@@ -676,6 +717,17 @@ do
 		end
 		-- cards of the options go where there is more room; in one column they keep their order
 		local function spread(p)
+			if p.subs then -- only the cards of the open part
+				for _, c in p.cards do
+					if c.sub ~= p.sub then
+						put(c.frame, "Visible", false)
+						put(c.frame, "Parent", p.left)
+					end
+				end
+				for _, s in p.strips do
+					put(s.frame, "Visible", s.sub == p.sub)
+				end
+			end
 			local two, tall = state.columns == true, { 0, 0 }
 			local width = two and (state.width - 12) / 2 or state.width
 			for _, s in p.strips do
@@ -692,12 +744,22 @@ do
 					end
 				end
 			end
-			local heights = {}
-			for i, c in p.cards do
-				heights[i] = Logic.hubCardHeight(c.options, width)
+			local heights, cards = {}, {}
+			for _, c in p.cards do
+				if not p.subs or c.sub == p.sub then
+					local open = {}
+					for _, o in c.options do
+						if H.allowed(o) then
+							table.insert(open, o)
+						end
+					end
+					table.insert(cards, c)
+					table.insert(heights, Logic.hubCardHeight(open, width))
+				end
 			end
 			local places = two and Logic.hubSplit(heights, tall, 12) or {}
-			for i, c in p.cards do
+			for i, c in cards do
+				put(c.frame, "Visible", true)
 				local at = places[i] or (p.made and 2 or 1)
 				c.at, c.width = at, width
 				put(c.frame, "LayoutOrder", 1000 + i)
@@ -737,14 +799,14 @@ do
 			local head = box({ Name = "Head", LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 48), Parent = content })
 			text(head, "title", { Name = "Title", Text = t.label, Size = UDim2.new(1, 0, 0, 28) })
 			text(head, "small", { Name = "Line", Text = t.line, Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 18) })
-			local wide = box({ Name = "Wide", LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, Parent = content }, { H.list(12) })
-			local cols = box({ Name = "Columns", LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = content })
+			local wide = box({ Name = "Wide", LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, Parent = content }, { H.list(12) })
+			local cols = box({ Name = "Columns", LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = content })
 			local flow = H.list(12, true)
 			flow.Parent = cols
 			local lists = { H.list(12), H.list(12) }
 			local left = box({ Name = "Left", LayoutOrder = 1, Size = UDim2.new(0.5, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = cols }, { lists[1] })
 			local right = box({ Name = "Right", LayoutOrder = 2, Size = UDim2.new(0.5, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = cols }, { lists[2] })
-			local below = box({ Name = "Below", LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, Parent = content }, { H.list(12) })
+			local below = box({ Name = "Below", LayoutOrder = 5, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, Parent = content }, { H.list(12) })
 			local p: any = { id = id, frame = frame, scroll = scroll, content = content, layout = layout, head = head, wide = wide, below = below, flow = flow, left = left, right = right, lists = lists, paints = {}, cards = {}, strips = {}, made = false }
 			function p.narrow(): boolean -- one column now
 				return state.columns ~= true
@@ -765,7 +827,54 @@ do
 					end
 				end
 			end)
-			for _, c in cardsOf(id) do
+			local cards = cardsOf(id)
+			local subOf: any = {} -- title of a card -> the part of the page it stands in
+			if Logic.SUBTABS[id] and not p.made then
+				local names, last = {}, nil
+				for _, part in Logic.SUBTABS[id] do
+					for _, c in cards do
+						if table.find(part[2], c.title) then
+							subOf[c.title] = part[1]
+							if last ~= part[1] then
+								last = part[1]
+								table.insert(names, last)
+							end
+						end
+					end
+				end
+				for _, c in cards do
+					subOf[c.title] = subOf[c.title] or names[#names]
+				end
+				if #names > 1 then
+					p.subs = names
+					local paint: any = nil
+					function p.pick(name) -- opens a part of the page
+						if table.find(names, name) then
+							p.sub = name
+							ui.sub[id] = name
+							paint(name)
+							spread(p)
+							follow(p)
+						end
+					end
+					local bar, show, inner = H.segments(content, names, function(name)
+						if p.sub ~= name then
+							p.pick(name)
+							p.scroll.CanvasPosition = Vector2.new(0, 0)
+							Ctx.saveSettings()
+						end
+					end)
+					bar.LayoutOrder = 2
+					p.segments, p.segmentParts, paint = bar, inner, show
+					if type(ui.sub) ~= "table" then
+						ui.sub = {}
+					end
+					p.sub = table.find(names, ui.sub[id]) and ui.sub[id] or names[1]
+					paint(p.sub)
+				end
+			end
+			p.subOf = subOf
+			for _, c in cards do
 				local options, live = {}, #c.options > 1
 				for i, x in c.options do
 					options[i] = x.o
@@ -775,12 +884,12 @@ do
 					H.collect(p.paints, function()
 						local strip, fill = H.strip(wide, c.title, options)
 						strip.LayoutOrder = 1000 + #p.strips
-						table.insert(p.strips, { n = #options, arrange = fill })
+						table.insert(p.strips, { n = #options, arrange = fill, frame = strip, sub = subOf[c.title] })
 					end)
 					continue
 				end
 				local rows = H.card(left, c.title)
-				local card: any = { frame = rows.Parent, options = {} }
+				local card: any = { frame = rows.Parent, options = {}, sub = subOf[c.title] }
 				for i, x in c.options do
 					local ok, w = pcall(H.control, rows, setmetatable({ order = i }, { __index = x.o }))
 					if ok then
@@ -799,6 +908,15 @@ do
 				follow(p)
 			end)
 			settle(p)
+			if S.page then -- a page the style cannot dress stays as it is
+				local ok, why = pcall(S.page, E, p, id)
+				if not ok and string.find(tostring(why), "lacking capability", 1, true) then
+					error(why, 0) -- the whole page is built again
+				elseif not ok and not plain[S.title .. "/" .. id] then
+					plain[S.title .. "/" .. id] = true
+					Ctx.log(("UI style %s, page %s error: %s"):format(S.title, id, tostring(why)))
+				end
+			end
 			return p
 		end
 		local lost = text(stage, "body", { Name = "Lost", Text = "This page could not be drawn. The farm is not affected. The panel tries again later, or when you click the tab.", TextColor3 = "soft", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -64, 0, 80), Visible = false })
@@ -850,7 +968,11 @@ do
 		local function filled(id) -- a tab nobody has put anything into is not shown
 			return H.pages[id] ~= nil or state.has[id] == true
 		end
+		H.filled = filled
 		local function showTab(id) -- scrolls the sidebar so far that the open tab is in sight
+			if S.placeTabs then
+				return
+			end
 			for _, t in tabs do
 				local at, high, scale = nav.CanvasPosition, state.navH, scaler.Scale -- CanvasPosition is in screen px
 				if t.id == id and t.y and at and high and (t.y < at.Y / scale + GROUP or t.y + TAB > at.Y / scale + high) then
@@ -877,7 +999,17 @@ do
 				state.has[REST] = state.has[REST] or not known[t.key]
 			end
 			local y, group = 4, nil
-			for _, t in tabs do
+			if S.placeTabs then
+				local shown = {}
+				for _, t in tabs do
+					put(t.button, "Visible", filled(t.id))
+					if filled(t.id) then
+						table.insert(shown, t)
+					end
+				end
+				S.placeTabs(E, shown)
+			end
+			for _, t in S.placeTabs and {} or tabs do
 				local yes = filled(t.id)
 				put(t.button, "Visible", yes)
 				if yes then
@@ -892,7 +1024,9 @@ do
 					y += TAB
 				end
 			end
-			put(nav, "CanvasSize", UDim2.fromOffset(0, y + 6))
+			if not S.placeTabs then
+				put(nav, "CanvasSize", UDim2.fromOffset(0, y + 6))
+			end
 			if not (TAB_OF[ui.page] and filled(ui.page)) then
 				ui.page = nil
 				for _, t in tabs do
@@ -925,7 +1059,9 @@ do
 			refresh()
 			showTab(id)
 			local p = pages[id]
-			if p then
+			if p and S.enter then
+				S.enter(E, p, id)
+			elseif p then
 				H.place(p.frame, "Position", UDim2.fromOffset(0, 14))
 				H.move(p.frame, "Position", UDim2.fromOffset(0, 0), 0.3)
 			end
@@ -939,9 +1075,10 @@ do
 			local b = new("TextButton", { Name = t.id, Text = "", AutoButtonColor = false, Size = UDim2.new(1, -16, 0, TAB - 1), Visible = false, Parent = nav }, { corner(10) })
 			local react = H.react(b, nil, "card", "raised")
 			local mark = new("Frame", { Name = "Mark", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 1, 0.5, 0), Size = UDim2.fromOffset(3, 0), BackgroundColor3 = "accent", Visible = false, Parent = b }, { corner(1.5) })
-			local _, tint = H.icon(b, H.tabIcon(t.id, t.icon), { Position = UDim2.fromOffset(12, TAB / 2 - 9) })
+			local icon, tint = H.icon(b, H.tabIcon(t.id, t.icon), { Position = UDim2.fromOffset(12, TAB / 2 - 9) })
 			local label = text(b, "body", { Name = "Label", Text = t.label, TextColor3 = "soft", Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -42, 1, 0) })
-			table.insert(tabs, { id = t.id, group = t.group, button = b, paint = function(yes)
+			local tab: any
+			tab = { id = t.id, name = t.label, group = t.group, button = b, icon = icon, tint = tint, label = label, mark = mark, react = react, paint = function(yes)
 				if react.chosen ~= yes then
 					react.chosen = yes
 					react.rest, react.hover, react.press = nil, not yes and "card" or nil, not yes and "raised" or nil -- the cursor lies below the open one
@@ -950,8 +1087,12 @@ do
 					H.move(mark, "Size", UDim2.fromOffset(3, yes and 18 or 0), 0.3, true)
 					tint(yes and "accent" or "soft")
 					color(label, "TextColor3", yes and "text" or "soft")
+					if S.paintTab then
+						S.paintTab(E, tab, yes)
+					end
 				end
-			end })
+			end }
+			table.insert(tabs, tab)
 			on(b, "Activated", function()
 				open(t.id)
 			end)
@@ -967,7 +1108,6 @@ do
 			local left = wide and SIDE or GAP
 			local top = lines > 0 and strip + 12 or 0
 			state.width = w - left - GAP - 32
-			local two = state.width >= TWO_COLUMNS
 			local low = w >= 640 and h < LOW
 			local buttons = 2 * KNOB + (low and 82 or 0) -- room for the buttons on the right of the title bar
 			local searchW = math.clamp(w - (low and 622 or 540), 130, 200)
@@ -978,7 +1118,7 @@ do
 			put(sideStart, "Visible", not low)
 			put(foot, "Size", UDim2.new(1, 0, 0, foothold))
 			local titleW, both, headX, headMax = Logic.uiHead(w, buttons, searchW, nameW, numberW)
-			put(title, "Size", UDim2.new(0, titleW, 1, 0))
+			put(E.title, "Size", UDim2.new(0, titleW, 1, 0))
 			put(version, "Position", UDim2.fromOffset(28 + titleW, 1))
 			put(version, "Visible", both)
 			put(search, "Parent", wide and header or side)
@@ -1008,6 +1148,10 @@ do
 			put(holder, "Position", UDim2.fromOffset(0, top))
 			put(holder, "Size", UDim2.new(1, 0, 1, -top))
 			put(grip, "Visible", not phone)
+			if S.arrange then
+				S.arrange(E, w, h, wide, phone)
+			end
+			local two = state.width >= TWO_COLUMNS
 			local changed = state.columns ~= two or state.lastWidth ~= state.width
 			state.columns, state.lastWidth = two, state.width
 			if changed then
@@ -1072,7 +1216,7 @@ do
 		local born = os.clock()
 		local function fit(animate)
 			local vw, vh = viewport()
-			local scale, w, h, wide, phone = Logic.uiFit(vw, vh, ui.w, ui.h, (tonumber(CFG.HubScale) or 100) / 100)
+			local scale, w, h, wide, phone = Logic.uiFit(vw, vh, ui.w or M.W, ui.h or M.H, (tonumber(CFG.HubScale) or 100) / 100, M.MIN_W, M.MIN_H)
 			local pw, ph = w, h
 			if ui.mini then
 				pw, ph = math.min(MINI_W, math.floor((vw - 16) / scale)), MINI_H
@@ -1211,7 +1355,7 @@ do
 		end
 		local function paintHead()
 			local what, tone, bad = status()
-			if bad and #what * 7.2 + 40 > state.pillMax then -- the yellow line below says which
+			if bad and #what * CHAR + 40 > state.pillMax then -- the yellow line below says which
 				what = #trouble == 1 and "1 problem" or #trouble .. " problems"
 			end
 			color(dot, "BackgroundColor3", tone)
@@ -1219,7 +1363,7 @@ do
 			put(pillText, "Text", what)
 			color(pillText, "TextColor3", bad and "warn" or "text")
 			color(pill, "BackgroundColor3", bad and "warnBack" or "card")
-			put(pill, "Size", UDim2.fromOffset(math.clamp(math.ceil(#what * 7.2) + 40, 60, math.max(60, state.pillMax)), 26))
+			put(pill, "Size", UDim2.fromOffset(math.clamp(math.ceil(#what * CHAR) + 40, 60, math.max(60, state.pillMax)), 26))
 			local first, second = trouble[1], trouble[2]
 			put(alert, "Visible", first ~= nil)
 			if first then
@@ -1279,7 +1423,7 @@ do
 			trouble = guard("panel health", troubles) or {}
 			state.alert = 0 -- lines in the yellow strip: a long one takes two on a phone
 			for i = 1, math.min(#trouble, 2) do
-				state.alert += math.clamp(math.ceil(#trouble[i][1] * 7.2 / math.max(120, (state.width or 560) - 90)), 1, 3)
+				state.alert += math.clamp(math.ceil(#trouble[i][1] * CHAR / math.max(120, (state.width or 560) - 90)), 1, 3)
 			end
 			guard("panel look", paintLook)
 			if state.hidden then
@@ -1316,6 +1460,16 @@ do
 				state.setMini(false)
 			end
 			open(id)
+			local there = pages[id]
+			if key and there and there.pick then -- the part of the page the setting stands in
+				for _, c in there.cards do
+					for _, o in c.options do
+						if (o.key == key or o.title == key) and c.sub ~= there.sub then
+							there.pick(c.sub)
+						end
+					end
+				end
+			end
 			if key and H.flash(key) then
 				task.delay(0.05, function() -- the layout of a new page is known one step later
 					guard("panel jump", function()
@@ -1403,7 +1557,7 @@ do
 			H.closeList()
 			state.hidden = yes
 			put(panel, "Visible", not yes)
-			put(round, "Visible", yes and touch)
+			put(roundButton, "Visible", yes and touch)
 			refresh()
 		end
 		on(alert, "Activated", function()
@@ -1432,7 +1586,7 @@ do
 				H.answer("Press " .. Logic.keyName(CFG.HubKey) .. " to open the panel again", "info", 6)
 			end
 		end)
-		on(round, "Activated", function()
+		on(roundButton, "Activated", function()
 			state.setHidden(false)
 		end)
 		on(UserInputService, "InputBegan", function(input, processed)
@@ -1471,8 +1625,9 @@ do
 				local vw, vh = viewport()
 				local scale = scaler.Scale
 				ui.x, ui.y = drag.x, drag.y -- the top left corner stays where it is
-				ui.w = math.clamp(drag.w + dx / scale, 520, math.max(520, (vw - drag.x) / scale))
-				ui.h = math.clamp(drag.h + dy / scale, 360, math.max(360, (vh - drag.y) / scale))
+				local lowW, lowH = M.MIN_W or 520, M.MIN_H or 360
+				ui.w = math.clamp(drag.w + dx / scale, lowW, math.max(lowW, (vw - drag.x) / scale))
+				ui.h = math.clamp(drag.h + dy / scale, lowH, math.max(lowH, (vh - drag.y) / scale))
 			elseif drag.kind == "mini" then
 				ui.mx, ui.my = drag.x + dx, drag.y + dy
 			else
@@ -1502,6 +1657,17 @@ do
 			Ctx.saveSettings()
 		end)
 
+		for k, v in {
+			state = state, tabs = tabs, groups = groups, screen = screen, panel = panel, scaler = scaler, rim = rim, full = full, header = header, menu = menu, brand = brand, version = version, pill = pill, dot = dot, pillText = pillText,
+			hide = hide, collapse = collapse, headStart = headStart, search = search, lens = lens, query = query, shade = shade, side = side, nav = nav, cursor = cursor, foot = foot, afkDot = afkDot, afkText = afkText, sideStart = sideStart,
+			stage = stage, sky = sky, alert = alert, holder = holder, mini = mini, miniDot = miniDot, miniState = miniState, miniGoal = miniGoal, expand = expand, round = roundButton, grip = grip, pages = pages, tabOf = TAB_OF, open = open,
+			start = startButton, symbol = symbol, goal = goalNow, status = status, calm = calm, drawer = setDrawer,
+		} do
+			E[k] = v
+		end
+		if S.window then
+			S.window(E)
+		end
 		local function beat()
 			guard("panel milestones", milestones)
 			refresh()
@@ -1512,9 +1678,9 @@ do
 			H.open(H.wanted[1], H.wanted[2])
 		end
 		task.spawn(function()
-			while Farm.alive and uiAlive do
+			while Farm.alive and uiAlive and mine == round do
 				task.wait(0.5)
-				if uiAlive then
+				if uiAlive and mine == round then
 					beat()
 				end
 			end
@@ -1523,11 +1689,72 @@ do
 	end
 
 	-- a panel that cannot be built must not keep the farm from loading, and no half window may stay on the screen
-	if not guard("panel", build) then
-		H.screen = nil
+	local function clear()
+		H.reset()
 		refresh = function() end
 		pcall(function()
 			screen:Destroy()
 		end)
 	end
+	local function classic() -- a broken style: the first look always works. CFG.HubStyle stays, so a repaired style comes back by itself
+		Ctx.log("the UI style " .. tostring(H.look.title) .. " could not be drawn, the panel uses " .. H.styles[1].title)
+		clear()
+		H.useStyle(nil)
+		if not guard("panel again", build) then
+			clear()
+		end
+	end
+	local function start()
+		H.useStyle(CFG.HubStyle)
+		if not guard("panel", build) then
+			if H.look == H.styles[1] then
+				clear()
+			else
+				classic()
+			end
+		end
+	end
+	function H.fault(why) -- the open style threw in a window that stands
+		local bad = H.look
+		if bad == H.styles[1] or bad.failed == round or string.find(tostring(why), "lacking capability", 1, true) then -- lost rights are not its fault
+			return
+		end
+		bad.failed = round
+		Ctx.log("UI style " .. tostring(bad.title) .. " error: " .. tostring(why))
+		task.delay(0, function()
+			if uiAlive and H.look == bad and bad.failed == round then
+				classic()
+			end
+		end)
+	end
+	function H.restyle(id) -- another style, live: the window is built again on the same page
+		if not uiAlive then
+			return
+		end
+		local before = H.look
+		if id ~= nil then
+			CFG.HubStyle = id
+		end
+		clear()
+		H.useStyle(CFG.HubStyle)
+		if before.palette == nil and H.look.palette then -- a style brings its own colours; the first look gets back what it had
+			ui.theme = CFG.HubTheme ~= "Style" and CFG.HubTheme or ui.theme
+			CFG.HubTheme = "Style"
+		elseif not H.look.palette and CFG.HubTheme == "Style" then
+			CFG.HubTheme = ui.theme or Logic.HUB_THEMES[1][1]
+		end
+		if H.look ~= before then
+			local places = type(ui.places) == "table" and ui.places or {} -- every style keeps its own place and size
+			places[before.id] = { w = ui.w, h = ui.h, x = ui.x, y = ui.y } -- the small bar stays where it is in all of them
+			local at = type(places[H.look.id]) == "table" and places[H.look.id] or {}
+			local function whole(v): number?
+				return type(v) == "number" and v == v and math.abs(v) < 1e5 and v or nil
+			end
+			ui.w, ui.h, ui.x, ui.y = whole(at.w), whole(at.h), whole(at.x), whole(at.y)
+			ui.places = places
+		end
+		start()
+		Ctx.saveSettings()
+	end
+	start()
 end

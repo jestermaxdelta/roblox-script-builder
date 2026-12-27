@@ -37,6 +37,13 @@ for _, t in L.HUB_THEMES do
 	local p = L.hubPalette(t[1])
 	T.check("levels " .. t[1], light(p.side) < light(p.bg) and light(p.bg) < light(p.card) and light(p.card) < light(p.raised))
 end
+do -- a style may bring colours of its own, also light ones: then the text is the dark one
+	local own = { bg = { 246, 246, 248 }, side = { 236, 236, 240 }, card = { 255, 255, 255 }, raised = { 226, 226, 232 }, line = { 214, 214, 222 }, text = { 28, 28, 34 }, soft = { 88, 88, 100 }, accent = { 250, 206, 90 }, to = { 240, 160, 60 }, good = { 20, 120, 60 } }
+	local p = L.hubPalette("Style", nil, own)
+	T.check("colours of a style", p.bg == own.bg and p.good == own.good and p.warn[1] == 255 and p.ownAccent == own.accent and contrast(p, "onAccent", "accent") >= 4.5, contrast(p, "onAccent", "accent"))
+	T.check("a theme wins over them", L.hubPalette("Ocean", nil, own).bg == L.hubPalette("Ocean").bg)
+end
+T.check("Graphite is the standard", L.HUB_THEMES[1][1] == "Graphite" and CFG.HubTheme == "Graphite")
 T.check("unknown theme", L.hubPalette("x", "y").bg[1] == L.HUB_THEMES[1][2].bg[1] and L.hubPalette(nil, nil).accent ~= nil)
 
 -- small helpers
@@ -86,8 +93,10 @@ T.check("toggle off: saved, heard, logged, drawn", CFG.TTog == false and saved()
 local value = ROWS .. "TChoice/Right/Value"
 local popup = function() return w.at("Popup") end
 w.click(value)
-T.check("greyed out while its switch is off", (popup() == nil or popup().Visible == false) and w.at(ROWS .. "TChoice/Texts/Title").TextColor3 == H.colors.faint and w.at(ROWS .. "TChoice/Branch") ~= nil)
+T.check("folded away and dead while its switch is off", w.at(ROWS .. "TChoice").Visible == false and (popup() == nil or popup().Visible == false) and w.at(ROWS .. "TChoice/Texts/Title").TextColor3 == H.colors.faint and w.at(ROWS .. "TChoice/Branch") ~= nil)
+T.check("a jump to it shows its switch", H.rowOf("TChoice") == w.at(tog) and H.allowed({ needs = "TTog" }) == false)
 w.click(tog)
+T.check("it comes out with the switch", w.at(ROWS .. "TChoice").Visible == true and H.rowOf("TChoice") == w.at(ROWS .. "TChoice"))
 T.check("choice shows the default", w.text(value .. "/Text") == "Automatic" and w.at(ROWS .. "TChoice/Texts/Title").TextColor3 == H.colors.text)
 w.click(value)
 local LINES = "Popup/List/Scroll/Line"
@@ -211,6 +220,22 @@ b.MouseLeave:Fire()
 T.check("hover and press", over ~= rest and down ~= over and b.BackgroundColor3 == rest)
 
 -- drawing helpers
+do -- a colour set at once wins over a fade that is still on its way: Roblox goes on drawing the fade
+	local fades, real = {}, C.TweenService
+	C.TweenService = { Create = function(_, inst, _, goal)
+		local run: any = {}
+		run.Play = function() table.insert(fades, function() if not run.off then for k, v in goal do inst[k] = v end end end) end
+		run.Cancel = function() run.off = true end
+		return run
+	end }
+	local x = H.new("TextLabel", { Name = "Probe", TextColor3 = "text", Parent = w.at("Panel") })
+	H.color(x, "TextColor3", "soft", 0.2)
+	H.color(x, "TextColor3", "bad")
+	for _, finish in fades do finish() end
+	T.check("a fade on its way does not paint over a new colour", #fades == 1 and x.TextColor3 == H.colors.bad, #fades)
+	C.TweenService = real
+	H.forget(x)
+end
 local set, bar = H.bar(w.at("Panel"))
 set(0.5)
 T.check("bar", bar:FindFirstChild("Fill").Size.X.Scale == 0.5)

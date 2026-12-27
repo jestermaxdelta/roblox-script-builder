@@ -2,7 +2,7 @@
 
 A [Claude Code](https://claude.com/claude-code) skill that turns the dump of a Roblox game into a script that plays the game by itself. You name the dump folder, Claude reads the prices, remotes and resets out of it, builds the farm on a ready engine and panel, and tests it before you load it.
 
-<p align="center"><img src=".github/tour.gif" alt="The panel moving through its tabs and three of its themes" width="796"></p>
+<p align="center"><img src=".github/tour.gif" alt="The panel moving through its tabs and three of its themes" width="868"></p>
 
 <p align="center"><sub>Every picture here is drawn from the real panel code by the skill's own preview tool. The game in it is the small toy game that comes with the template.</sub></p>
 
@@ -45,7 +45,7 @@ The template already runs. It brings the engine, the panel, the reports, the ant
 | | |
 |---|---|
 | **Planner** | Always has a next goal, buys by payback time, and does a reset only when it is worth it |
-| **Panel** | 13 tabs with search, profiles and 7 themes, on a PC and on a phone |
+| **Panel** | 13 tabs in four groups with search, profiles, 7 themes and 2 styles, on a PC and on a phone |
 | **Reports** | A status file, a run report and a milestone history. Discord messages go to an address you type in |
 | **Staying on** | Anti-AFK, rejoin, and autostart after a server change. STOP stops everything and stays stopped |
 | **Extras** | Players through walls with stats, skeleton and radar, fly, teleports, free camera, picture colours, crosshair, low graphics, black screen. All off by default |
@@ -68,7 +68,7 @@ Problems: none
 
 ### Seven themes
 
-<p align="center"><img src=".github/themes.png" alt="One panel in Midnight, Volt, Graphite, Crimson, Ocean, Forest and Amethyst" width="100%"></p>
+<p align="center"><img src=".github/themes.png" alt="One panel in Graphite, Midnight, Volt, Crimson, Ocean, Forest and Amethyst" width="100%"></p>
 
 ## Measured
 

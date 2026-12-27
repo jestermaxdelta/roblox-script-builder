@@ -4,7 +4,7 @@
     python ui_preview/render.py --sizes=1280x720 --tabs=Home    only this (sizes and tabs separated by commas)
     python ui_preview/render.py --themes=Ocean --sheet          one theme; --sheet also puts nine pictures each onto one, _sheet1.png
     python ui_preview/render.py --draw problem small            draws the last export again, only names with one of these words
-    more: --extra=0 (no lists, search, themes, problem line)  --seconds=60  --script=build/script.luau  --to=folder
+    more: --style=Classic (another UI style)  --extra=0 (no lists, search, themes, problem line)  --seconds=60  --script=build/script.luau  --to=folder
     The pictures are in ui_preview/out/pictures unless --to says otherwise. Every run deletes the old ones first.
 
 Needs lune, and once: pip install playwright. The browser is Edge or Chrome as installed, or one that Playwright has downloaded.
@@ -233,13 +233,13 @@ def main():
         sys.exit("Playwright is missing: pip install playwright")
     want = [a for a in sys.argv[1:] if not a.startswith("--")]
     given = dict((a[2:] + "=").split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
-    unknown = set(given) - {"sizes", "tabs", "themes", "extra", "seconds", "script", "draw", "sheet", "to"}
+    unknown = set(given) - {"sizes", "tabs", "themes", "style", "extra", "seconds", "script", "draw", "sheet", "to"}
     if unknown:
         sys.exit("unknown: --%s\n\n%s" % (", --".join(sorted(unknown)), __doc__))
     to = os.path.abspath(given.get("to", "").rstrip("=") or os.path.join(OUT, "pictures"))
     if "draw" not in given:
         call = ["lune", "run", os.path.join(HERE, "export.luau")]
-        for k in ("sizes", "tabs", "themes", "extra", "seconds", "script"):
+        for k in ("sizes", "tabs", "themes", "style", "extra", "seconds", "script"):
             if given.get(k):
                 v = given[k].rstrip("=")
                 call.append("%s=%s" % (k, os.path.abspath(v) if k == "script" else v))

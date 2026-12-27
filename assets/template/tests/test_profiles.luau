@@ -67,7 +67,7 @@ T.check("time texts", L.profAgo(5) == "Saved just now" and L.profAgo(600) == "Sa
 T.check("text around the settings", L.profCut('here:\n```{"a":{"b":1}}``` ok') == '{"a":{"b":1}}' and L.profCut("nothing") == nil and L.profCut(string.rep("{", 70000)) == nil and L.profCut(nil) == nil)
 
 -- the Interface options ------------------------------------------------------------------------
-local want = { HubTheme = "Midnight", HubAccent = "Theme", HubScale = 100, HubAlpha = 0, HubKey = "RightControl", ReduceMotion = false, HubNotify = true, HubStartMini = false }
+local want = { HubStyle = "Refined", HubTheme = "Graphite", HubAccent = "Theme", HubScale = 100, HubAlpha = 0, HubKey = "RightControl", ReduceMotion = false, HubNotify = true, HubStartMini = false }
 for key, v in want do
 	T.check("default " .. key, CFG[key] == v, CFG[key])
 end
@@ -194,7 +194,7 @@ CFG.HubNotifyOff.Problems = true -- in place: the default must not follow
 CFG.WebhookUrl, CFG.StoppedAt = HOOK, 55
 P.save("keep")
 ok, text = P.reset()
-T.check("reset", ok and CFG.HubTheme == "Midnight" and CFG.AutoStart == false and CFG.WebhookResets == false and C.allowed("HubNotifyOff", "Problems"), text)
+T.check("reset", ok and CFG.HubTheme == "Graphite" and CFG.AutoStart == false and CFG.WebhookResets == false and C.allowed("HubNotifyOff", "Problems"), text)
 T.check("reset keeps the window, the address and the profiles", CFG.Ui.x == 5 and CFG.WebhookUrl == HOOK and CFG.StoppedAt == 55 and #P.read() == 1)
 P.undo()
 T.check("a reset can be taken back", CFG.HubTheme == "Crimson" and CFG.AutoStart and not C.allowed("HubNotifyOff", "Problems"))
