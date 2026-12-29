@@ -177,7 +177,7 @@ What no bench shows: the rights of the thread ("lacking capability Plugin" in a 
 
 ## 8. Lune on Windows
 
-- `lune` and `luau-lsp` come from rokit and work only in or below a folder with `rokit.toml` ("Failed to find tool"). The template has one, the first time run `rokit install` there.
+- `lune` and `luau-lsp` come from rokit and work only in or below a folder with `rokit.toml` ("Failed to find tool"). The template has one, the first time run `rokit install` there. If it says a tool is not trusted, the user runs `rokit trust lune-org/lune JohnnyMorganz/luau-lsp` once: the prompt cannot be answered from here.
 - Paths inside Luau code: `C:/...`. `/c/...` and `/tmp/...` fail there; Git Bash translates them only as arguments of a command.
 - `lune run x.luau | head` ends the test with "The pipe is being closed". Write to a file, then read it.
 - `fs.readFile` waits, and a wait inside the virtual clock never comes back. Read files before `T.world`, or give them as `files`.
